@@ -1,0 +1,12 @@
+voice:
+  agora:
+    chat:
+      app-id: ${AGORA_CHAT_APP_ID:}
+      app-certificate: ${AGORA_CHAT_APP_CERTIFICATE:}
+      rest-host: ${AGORA_CHAT_REST_HOST:}
+    rtc:
+      app-id: ${voice.agora.chat.app-id}
+      app-certificate: ${voice.agora.chat.app-certificate}
+      customer-id: ${AGORA_RTC_CUSTOMER_ID:}
+      customer-secret: ${AGORA_RTC_CUSTOMER_SECRET:}
+      ttl-seconds: 300

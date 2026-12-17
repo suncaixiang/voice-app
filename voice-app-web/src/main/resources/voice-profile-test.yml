@@ -1,0 +1,14 @@
+voice:
+  agora:
+    # IM 和 RTC 共用项目编号与签名证书，域名只用于 IM。
+    chat:
+      app-id: "0260ee3d65324045a66880ad7c101a80"
+      app-certificate: "1c39a24ffed144c2b758dad27581ddad"
+      rest-host: a71.easemob.com
+    # 声网 RESTful API 的 Key 和 Secret 用于离房撤权。
+    rtc:
+      app-id: ${voice.agora.chat.app-id}
+      app-certificate: ${voice.agora.chat.app-certificate}
+      customer-id: "78a47d35c71e432aa9db1c702b3fb41b"
+      customer-secret: "72e5a37cb60542d6839a77837bad6831"
+      ttl-seconds: 300

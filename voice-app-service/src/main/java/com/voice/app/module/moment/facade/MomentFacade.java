@@ -1,0 +1,180 @@
+package com.voice.app.module.moment.facade;
+
+import com.voice.app.context.LoginContext;
+import com.voice.app.module.moment.model.request.CreateMomentCommentDTO;
+import com.voice.app.module.moment.model.request.PublishMomentDTO;
+import com.voice.app.module.moment.model.response.MomentCommentListVO;
+import com.voice.app.module.moment.model.response.MomentCommentVO;
+import com.voice.app.module.moment.model.response.MomentListVO;
+import com.voice.app.module.moment.model.response.MomentVO;
+import com.voice.app.module.user.model.request.CursorParam;
+import com.voice.common.api.PageResult;
+import com.voice.infrastructure.media.MediaStorageService;
+import com.voice.user.model.MomentCommentView;
+import com.voice.user.model.MomentQuery;
+import com.voice.user.model.MomentView;
+import com.voice.user.model.command.CreateMomentCommentCommand;
+import com.voice.user.model.command.PublishMomentCommand;
+import com.voice.user.service.MomentService;
+import com.voice.user.service.UserPresenceService;
+import jakarta.annotation.Resource;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 客户端动态。规则在 Core，这里补上展示地址和当前登录人。
+ *
+ * @author scx
+ */
+@Service
+public class MomentFacade {
+    /** 动态规则。 */
+    @Resource
+    private MomentService moments;
+    /** 对象键拼公开地址。 */
+    @Resource
+    private MediaStorageService storage;
+    /** 本页作者是否在线。一次批量查询。 */
+    @Resource
+    private UserPresenceService presence;
+
+    /**
+     * 发布一条动态。
+     */
+    public MomentVO publish(PublishMomentDTO request) {
+        // 空请求仍由 Core 判定正文与图片是否同时为空，作者只取当前登录。
+        PublishMomentCommand command = request == null ? new PublishMomentCommand() : request.clone(PublishMomentCommand.class);
+        command.setUserId(LoginContext.requireUserId());
+        return convert(List.of(moments.publish(command))).get(0);
+    }
+
+    /**
+     * 广场。未登录也可以看，已赞为 false，followable 为 true。
+     */
+    public MomentListVO square(CursorParam query) {
+        return convert(moments.square(listQuery(query)));
+    }
+
+    /**
+     * 关注的人已审核完成的动态。
+     */
+    public MomentListVO following(CursorParam query) {
+        return convert(moments.following(listQuery(query)));
+    }
+
+    /** 使用当前登录人的互关关系查询好友动态。 */
+    public MomentListVO friends(CursorParam query) {
+        return convert(moments.friends(listQuery(query)));
+    }
+
+    /**
+     * 某人可见的动态，仅本人含上传中。
+     */
+    public MomentListVO profile(String userId, CursorParam query) {
+        return convert(moments.profile(userId, listQuery(query)));
+    }
+
+    /**
+     * 已发布动态或本人上传中的动态详情。
+     */
+    public MomentVO get(long id) {
+        return convert(List.of(moments.get(id, LoginContext.currentUserId()))).get(0);
+    }
+
+    /**
+     * 作者软删。
+     */
+    public void delete(long id) {
+        moments.deleteByAuthor(id, LoginContext.requireUserId());
+    }
+
+    /**
+     * 点赞。已赞则成功。
+     */
+    public void like(long id) {
+        moments.like(id, LoginContext.requireUserId());
+    }
+
+    /**
+     * 取消本人点赞。未赞则成功。
+     */
+    public void unlike(long id) {
+        moments.unlike(id, LoginContext.requireUserId());
+    }
+
+    /**
+     * 发表评论或回复。回复挂在一级评论下，不再嵌套。
+     */
+    public MomentCommentVO addComment(long momentId, CreateMomentCommentDTO request) {
+        CreateMomentCommentCommand command = request.clone(CreateMomentCommentCommand.class);
+        // 评论作者及所属动态由登录上下文和已解析的业务参数确定。
+        command.setUserId(LoginContext.requireUserId());
+        command.setMomentId(momentId);
+        return MomentAssembler.commentView(moments.addComment(command), storage::publicUrl);
+    }
+
+    /**
+     * 未删除评论。已删帖不返回。
+     */
+    public MomentCommentListVO comments(long momentId, CursorParam query) {
+        String cursor = query == null ? null : query.getCursor();
+        Integer size = query == null ? null : query.getSize();
+        PageResult<MomentCommentView> result = moments.comments(momentId, cursor, size);
+        List<MomentCommentVO> items = new ArrayList<>(result.items().size());
+        for (MomentCommentView item : result.items()) {
+            // 状态、删除时间和删除人留给运营。动态主键请求里已经有，不重复回传。
+            items.add(MomentAssembler.commentView(item, storage::publicUrl));
+        }
+        return new MomentCommentListVO(items, result.nextCursor());
+    }
+
+    /**
+     * 评论本人或动态作者可删。删一级评论时一并软删其下回复。
+     */
+    public void deleteComment(long commentId) {
+        moments.deleteCommentByApp(commentId, LoginContext.requireUserId());
+    }
+
+    /**
+     * 带上当前登录人，用来填 liked 和能否关注。
+     */
+    private MomentQuery listQuery(CursorParam query) {
+        // 未提供分页对象时使用 Core 默认页大小。
+        MomentQuery condition = query == null ? new MomentQuery() : query.clone(MomentQuery.class);
+        // 作者筛选由个人主页单独传入，查看人只取登录上下文。
+        condition.setUserId(null);
+        condition.setViewerUserId(LoginContext.currentUserId());
+        return condition;
+    }
+
+    /**
+     * 把 Core 的一页动态转成客户端模型。
+     */
+    private MomentListVO convert(PageResult<MomentView> result) {
+        return new MomentListVO(convert(result.items()), result.nextCursor());
+    }
+
+    /**
+     * 本页作者主键一次查在线。Redis 失败向上抛，不准把全员标成离线。
+     */
+    private List<MomentVO> convert(List<MomentView> items) {
+        LinkedHashSet<String> authorIds = new LinkedHashSet<>();
+        for (MomentView item : items) {
+            // 没有作者号就问不了在线，跳过，避免把 null 当键。
+            if (item.getUserId() != null) {
+                authorIds.add(item.getUserId());
+            }
+        }
+        Map<String, Boolean> online = presence.batchIsOnline(authorIds);
+        List<MomentVO> views = new ArrayList<>(items.size());
+        for (MomentView item : items) {
+            // 本页没查到的作者按离线，避免把 null 交给客户端。
+            views.add(MomentAssembler.view(item, Boolean.TRUE.equals(online.get(item.getUserId())), storage::publicUrl));
+        }
+        return views;
+    }
+}

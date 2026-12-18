@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+        "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+        "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<!--
+  存量基线。按「文件 + 检查」豁免引入门禁时已经存在的违规。
+  新文件不要加到这里。旧文件上同一检查的新增违规仍被豁免，新文件没有对应条目。
+-->
+<suppressions>
+    <suppress checks="JavadocVariableCheck" files="voice-app-service[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]context[/\\]ClientContext\.java"/>
+    <suppress checks="MissingJavadocMethodCheck" files="voice-app-service[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]context[/\\]ClientContext\.java"/>
+    <suppress checks="JavadocVariableCheck" files="voice-app-service[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]context[/\\]ClientHeaders\.java"/>
+    <suppress checks="JavadocVariableCheck" files="voice-app-service[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]context[/\\]LoginContext\.java"/>
+    <suppress checks="MissingJavadocMethodCheck" files="voice-app-service[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]context[/\\]LoginContext\.java"/>
+    <suppress checks="MissingJavadocMethodCheck" files="voice-app-service[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]module[/\\]auth[/\\]assembler[/\\]AuthAssembler\.java"/>
+    <suppress checks="JavadocVariableCheck" files="voice-app-service[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]module[/\\]auth[/\\]facade[/\\]AuthFacade\.java"/>
+    <suppress checks="JavadocVariableCheck" files="voice-app-service[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]module[/\\]config[/\\]facade[/\\]CountryFacade\.java"/>
+    <suppress checks="JavadocVariableCheck" files="voice-app-service[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]module[/\\]media[/\\]facade[/\\]MediaFacade\.java"/>
+    <suppress checks="ConstantNameCheck" files="voice-app-web[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]VoiceAppApplication\.java"/>
+    <suppress checks="JavadocVariableCheck" files="voice-app-web[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]VoiceAppApplication\.java"/>
+    <suppress checks="MissingJavadocMethodCheck" files="voice-app-web[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]VoiceAppApplication\.java"/>
+    <suppress checks="JavadocVariableCheck" files="voice-app-web[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]config[/\\]WebProperties\.java"/>
+    <suppress checks="JavadocVariableCheck" files="voice-app-web[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]filter[/\\]AppCorsFilter\.java"/>
+    <suppress checks="JavadocVariableCheck" files="voice-app-web[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]filter[/\\]ClientHeaderFilter\.java"/>
+    <suppress checks="MissingJavadocMethodCheck" files="voice-app-web[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]filter[/\\]ClientHeaderFilter\.java"/>
+    <suppress checks="JavadocVariableCheck" files="voice-app-web[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]filter[/\\]LoginFilter\.java"/>
+    <suppress checks="MissingJavadocMethodCheck" files="voice-app-web[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]filter[/\\]LoginFilter\.java"/>
+    <suppress checks="JavadocVariableCheck" files="voice-app-web[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]module[/\\]auth[/\\]controller[/\\]AuthController\.java"/>
+    <suppress checks="JavadocVariableCheck" files="voice-app-web[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]module[/\\]config[/\\]controller[/\\]CountryController\.java"/>
+    <suppress checks="MissingJavadocMethodCheck" files="voice-app-web[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]module[/\\]health[/\\]HealthController\.java"/>
+    <suppress checks="JavadocVariableCheck" files="voice-app-web[/\\]src[/\\]main[/\\]java[/\\]com[/\\]voice[/\\]app[/\\]module[/\\]media[/\\]controller[/\\]MediaController\.java"/>
+</suppressions>

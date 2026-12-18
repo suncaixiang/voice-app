@@ -1,0 +1,8 @@
+# 依赖已发布的 voice-common 和 voice-core。只验证，不部署。
+stages:
+  - verify
+
+verify:
+  image: maven:3.9.9-eclipse-temurin-21
+  script:
+    - mvn -B verify

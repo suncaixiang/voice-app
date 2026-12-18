@@ -1,0 +1,77 @@
+package com.voice.app.module.room.controller;
+
+import com.voice.app.module.room.RequireRoomSession;
+import com.voice.app.module.room.facade.RoomFacade;
+import com.voice.app.module.room.model.request.CreateRoomDTO;
+import com.voice.app.module.room.model.request.DissolveRoomDTO;
+import com.voice.app.module.room.model.request.RoomBrowseQuery;
+import com.voice.app.module.room.model.response.RoomListVO;
+import com.voice.app.module.room.model.response.RoomVO;
+import com.voice.app.module.user.model.request.CursorParam;
+import com.voice.common.api.ApiResponse;
+import com.voice.infrastructure.web.RequestIds;
+import com.voice.room.enums.RoomRole;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 客户端房间创建、浏览、在线列表和解散。
+ *
+ * @author scx
+ */
+@Tag(name = "房间")
+@RestController
+@RequestMapping("/room")
+public class RoomController {
+    /** 房间业务入口。 */
+    @Resource
+    private RoomFacade rooms;
+
+    /**
+     * 创建房间。一人一间，解散后也不能再创建。
+     */
+    @Operation(summary = "创建房间", description = "需要登录。资料未完成返回 40310。已经创建过房间（含已解散）返回 40903。"
+            + "封面必填，用上传接口 scene=ROOM_COVER 返回的 objectKey，未过审时 coverUrl 返回默认封面，未配置则为空。"
+            + "backgroundKey 从图库接口选取，可空。默认公开，麦位数、上麦方式和排麦模式由房间设置决定，国家沿用房主资料。")
+    @PostMapping("/create")
+    public ApiResponse<RoomVO> create(@Valid @RequestBody CreateRoomDTO request) {
+        return ApiResponse.ok(rooms.create(request), RequestIds.current());
+    }
+
+    /**
+     * 首页和发现页共用。仅在用户选择国家后筛选，保留空房。
+     */
+    @Operation(summary = "首页和发现页房间列表", description = "登录即可查看，无需进房。首页不传 cursor。size 缺省 20，最大 50。"
+            + "countryCode 传国家列表的 alpha2，不传或空白时查询全部国家。翻页沿用所选国家，切换时清空游标。"
+            + "按创建顺序从新到旧，保留空房。每间房返回所属国家国旗、在线人数和最多 9 张公开头像，供客户端轮播。"
+            + "只返回未解散的房间。封面未过审时 coverUrl 返回默认封面，未配置则为空。背景未选时 backgroundUrl 为空。")
+    @PostMapping("/list")
+    public ApiResponse<RoomListVO> list(@Valid @RequestBody RoomBrowseQuery query) {
+        return ApiResponse.ok(rooms.list(query), RequestIds.current());
+    }
+
+    /** 随机展示有人在房的房间，查看列表不要求已进房。 */
+    @Operation(summary = "随机在线房间列表", description = "需要登录。至少一名成员已确认进房且心跳有效，房主单独在房也展示。"
+            + "首屏和刷新不传 cursor，每次重新随机。翻页原样传回 nextCursor。size 缺省 20，最大 50。卡片字段与房间列表相同。")
+    @PostMapping("/online")
+    public ApiResponse<RoomListVO> online(@Valid @RequestBody CursorParam query) {
+        return ApiResponse.ok(rooms.online(query), RequestIds.current());
+    }
+
+    /**
+     * 解散自己的房间。解散后客户端不能再创建。
+     */
+    @Operation(summary = "解散房间", description = "房主须已确认进入本房，roomNo 必须与会话一致。解散后再次创建返回 40903。")
+    @RequireRoomSession(roles = RoomRole.OWNER, allowGuest = false)
+    @PostMapping("/dissolve")
+    public ApiResponse<Void> dissolve(@Valid @RequestBody DissolveRoomDTO request) {
+        rooms.dissolve(request);
+        return ApiResponse.ok(null, RequestIds.current());
+    }
+}

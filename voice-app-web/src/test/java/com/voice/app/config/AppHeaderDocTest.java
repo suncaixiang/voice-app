@@ -1,0 +1,45 @@
+package com.voice.app.config;
+
+import com.voice.app.module.feedback.controller.FeedbackController;
+import com.voice.app.module.feedback.model.request.SubmitFeedbackDTO;
+import com.voice.app.module.media.controller.MediaController;
+import com.voice.app.module.media.model.request.AnonymousMediaUploadDTO;
+import io.swagger.v3.oas.models.Operation;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.multipart.MultipartFile;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * 核对反馈文档与接口的登录及设备请求头要求。
+ *
+ * @author scx
+ */
+class AppHeaderDocTest {
+    /** 登录问题上传、提交和类型查询允许选传凭证，普通接口仍须登录。 */
+    @Test
+    void feedbackHeadersMatchAuthenticationRules() throws NoSuchMethodException {
+        var controller = new FeedbackController();
+        var media = new MediaController();
+        var headers = new AppHeaderDoc().customize(new Operation(), new HandlerMethod(controller, "issueTypes")).getParameters();
+        assertFalse(headers.stream().filter(h -> "Authorization".equals(h.getName())).findFirst().orElseThrow().getRequired());
+        assertTrue(headers.stream().anyMatch(h -> "X-Device-Id".equals(h.getName()) && h.getRequired()));
+        checkHeaders(new HandlerMethod(controller, "submit", SubmitFeedbackDTO.class), true);
+        checkHeaders(new HandlerMethod(controller, "submitAnonymous", SubmitFeedbackDTO.class), false);
+        checkHeaders(new HandlerMethod(media, "uploadImage", String.class, MultipartFile.class), true);
+        checkHeaders(new HandlerMethod(media, "uploadAnonymous", AnonymousMediaUploadDTO.class), false);
+    }
+
+    /** 两类入口都需要设备头，仅普通入口要求必传登录凭证。 */
+    private static void checkHeaders(HandlerMethod method, boolean loggedIn) {
+        var headers = new AppHeaderDoc().customize(new Operation(), method).getParameters();
+        if (loggedIn) {
+            assertTrue(headers.stream().anyMatch(h -> "Authorization".equals(h.getName()) && h.getRequired()));
+        } else {
+            assertFalse(headers.stream().filter(h -> "Authorization".equals(h.getName())).findFirst().orElseThrow().getRequired());
+        }
+        assertTrue(headers.stream().anyMatch(h -> "X-Device-Id".equals(h.getName()) && h.getRequired()));
+    }
+}

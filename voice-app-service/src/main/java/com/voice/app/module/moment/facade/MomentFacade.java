@@ -45,11 +45,11 @@ public class MomentFacade {
     /**
      * 发布一条动态。
      */
-    public MomentVO publish(PublishMomentDTO request) {
+    public void publish(PublishMomentDTO request) {
         // 空请求仍由 Core 判定正文与图片是否同时为空，作者只取当前登录。
         PublishMomentCommand command = request == null ? new PublishMomentCommand() : request.clone(PublishMomentCommand.class);
         command.setUserId(LoginContext.requireUserId());
-        return convert(List.of(moments.publish(command))).get(0);
+        moments.publish(command);
     }
 
     /**
@@ -109,12 +109,12 @@ public class MomentFacade {
     /**
      * 发表评论或回复。回复挂在一级评论下，不再嵌套。
      */
-    public MomentCommentVO addComment(long momentId, CreateMomentCommentDTO request) {
+    public void addComment(long momentId, CreateMomentCommentDTO request) {
         CreateMomentCommentCommand command = request.clone(CreateMomentCommentCommand.class);
         // 评论作者及所属动态由登录上下文和已解析的业务参数确定。
         command.setUserId(LoginContext.requireUserId());
         command.setMomentId(momentId);
-        return MomentAssembler.commentView(moments.addComment(command), storage::publicUrl);
+        moments.addComment(command);
     }
 
     /**

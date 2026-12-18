@@ -46,7 +46,8 @@ public class RedDotController {
     @Operation(summary = "红点已读", description = "需要登录。readVersion 用字符串。不能超过 latestVersion，也不能回退。"
             + "超过最新版本返回 40000。列表接口成功不会自动已读。")
     @PostMapping("/read")
-    public ApiResponse<RedDotVO> read(@Valid @RequestBody RedDotReadDTO request) {
-        return ApiResponse.ok(relations.read(request), RequestIds.current());
+    public ApiResponse<Void> read(@Valid @RequestBody RedDotReadDTO request) {
+        relations.read(request);
+        return ApiResponse.ok(null, RequestIds.current());
     }
 }

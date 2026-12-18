@@ -40,7 +40,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 ## 自己的资料
 
-`GET /app/auth/account`。账号字段与登录、完善资料返回的字段一致。修改资料成功后仅返回成功标识，需要刷新时再查询当前账号。
+`GET /app/auth/account`。账号字段与登录返回的字段一致。完善或修改资料成功后仅返回成功标识，需要刷新时再查询当前账号。
 
 三个数量可点，进入对应名单。角标用 `redDots` 里同 `type` 的 `hasRedDot` 和 `unreadCount`。`FOLLOWING` 是关注，`FOLLOWER` 是粉丝，`FRIEND` 是好友。`latestVersion`、`readVersion` 是字符串。
 
@@ -163,17 +163,7 @@ query 只有 `cursor` 和 `size`。首页不传 `cursor`。`size` 缺省 20，�
 { "type": "FOLLOWER", "readVersion": "3" }
 ```
 
-`readVersion` 用字符串。超过最新版本返回 `40000`。小于当前已读版本时仍成功，已读版本保持原来较大的值。成功返回这一类红点：
-
-```json
-{
-  "type": "FOLLOWER",
-  "hasRedDot": false,
-  "latestVersion": "3",
-  "readVersion": "3",
-  "unreadCount": 0
-}
-```
+`readVersion` 用字符串。超过最新版本返回 `40000`。小于当前已读版本时仍成功，已读版本保持原来较大的值。成功时 `code = 0`，`data` 为空。需要最新版本或未读数时调用 `GET /app/red-dot/list`。
 
 `hasRedDot` 为 `latestVersion` 大于 `readVersion`。未读数是两者的差。
 

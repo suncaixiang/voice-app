@@ -108,7 +108,7 @@ flowchart TD
 
 普通用户的 `status` 为 `INCOMPLETE` 时表示资料未完成，其余进入首页。有效业务请求默认每隔 5 分钟最多续期一次。续期时从当前时间重新计算 30 天。
 
-`POST /app/auth/profile` 完善资料，只给 `INCOMPLETE` 的普通用户。通过后状态变为 `NORMAL`。
+`POST /app/auth/profile` 完善资料，只给 `INCOMPLETE` 的普通用户。通过后状态变为 `NORMAL`。成功时 `code = 0`，`data` 为空。需要最新资料时调用 `GET /app/auth/account`。
 
 `POST /app/auth/profile/update` 更新资料，任何已登录账号都可以调用。请求体和完善资料相同。校验相同，不修改账号状态。未满 18 岁返回 `40304`，这次修改不保存。改了 `countryCode` 时，同步该用户所有房间的国家。资料修改与房间国家同步一起提交。
 

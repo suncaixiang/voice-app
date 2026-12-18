@@ -13,7 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 /**
- * 验证修改资料接口的成功响应。
+ * 验证完善和修改资料的成功响应。
  *
  * @author scx
  */
@@ -29,6 +29,10 @@ class AuthControllerTest {
         assertEquals(0, result.code());
         assertNull(result.data());
         verify(auth).update(request);
+        ApiResponse<Void> completed = controller.complete(request);
+        assertEquals(0, completed.code());
+        assertNull(completed.data());
+        verify(auth).complete(request);
         verifyNoMoreInteractions(auth);
     }
 }

@@ -82,8 +82,9 @@ public class AuthController {
             + "头像和背景图传上传接口返回的对象键。资料会先保存。头像、背景图在这次提交里发生变化时才开始审核。"
             + "错误码：40302 设备注册已满，40303 IP 注册已满，40304 未满 18 岁。")
     @PostMapping("/profile")
-    public ApiResponse<AccountVO> complete(@Valid @RequestBody CompleteProfileDTO request) {
-        return ApiResponse.ok(auth.complete(request), RequestIds.current());
+    public ApiResponse<Void> complete(@Valid @RequestBody CompleteProfileDTO request) {
+        auth.complete(request);
+        return ApiResponse.ok(null, RequestIds.current());
     }
 
     /**

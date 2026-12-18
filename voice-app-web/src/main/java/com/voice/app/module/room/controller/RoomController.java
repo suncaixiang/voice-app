@@ -5,6 +5,7 @@ import com.voice.app.module.room.facade.RoomFacade;
 import com.voice.app.module.room.model.request.CreateRoomDTO;
 import com.voice.app.module.room.model.request.DissolveRoomDTO;
 import com.voice.app.module.room.model.request.RoomBrowseQuery;
+import com.voice.app.module.room.model.response.RoomDetailVO;
 import com.voice.app.module.room.model.response.RoomListVO;
 import com.voice.app.module.room.model.response.RoomVO;
 import com.voice.app.module.user.model.request.CursorParam;
@@ -15,6 +16,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -37,11 +39,18 @@ public class RoomController {
      * 创建房间。一人一间，解散后也不能再创建。
      */
     @Operation(summary = "创建房间", description = "需要登录。资料未完成返回 40310。已经创建过房间（含已解散）返回 40903。"
-            + "封面必填，用上传接口 scene=ROOM_COVER 返回的 objectKey，未过审时 coverUrl 返回默认封面，未配置则为空。"
+            + "封面必填，用上传接口 scene=ROOM_COVER 返回的 objectKey，成功仅返回 roomNo。"
             + "backgroundKey 从图库接口选取，可空。默认公开，麦位数、上麦方式和排麦模式由房间设置决定，国家沿用房主资料。")
     @PostMapping("/create")
     public ApiResponse<RoomVO> create(@Valid @RequestBody CreateRoomDTO request) {
         return ApiResponse.ok(rooms.create(request), RequestIds.current());
+    }
+
+    /** 登录后可在进房前查询房间资料。 */
+    @Operation(summary = "房间详情", description = "路径传七位房间号，无请求体，无需进房。房间不存在或已解散返回 40400。")
+    @PostMapping("/detail/{roomNo}")
+    public ApiResponse<RoomDetailVO> detail(@PathVariable("roomNo") String roomNo) {
+        return ApiResponse.ok(rooms.detail(roomNo), RequestIds.current());
     }
 
     /**
@@ -50,7 +59,7 @@ public class RoomController {
     @Operation(summary = "首页和发现页房间列表", description = "登录即可查看，无需进房。首页不传 cursor。size 缺省 20，最大 50。"
             + "countryCode 传国家列表的 alpha2，不传或空白时查询全部国家。翻页沿用所选国家，切换时清空游标。"
             + "按创建顺序从新到旧，保留空房。每间房返回所属国家国旗、在线人数和最多 9 张公开头像，供客户端轮播。"
-            + "只返回未解散的房间。封面未过审时 coverUrl 返回默认封面，未配置则为空。背景未选时 backgroundUrl 为空。")
+            + "只返回未解散的房间。封面成功仅返回 roomNo。背景未选时 backgroundUrl 为空。")
     @PostMapping("/list")
     public ApiResponse<RoomListVO> list(@Valid @RequestBody RoomBrowseQuery query) {
         return ApiResponse.ok(rooms.list(query), RequestIds.current());

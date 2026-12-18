@@ -6,9 +6,12 @@ import com.voice.app.module.room.assembler.RoomAssembler;
 import com.voice.app.module.room.model.request.CreateRoomDTO;
 import com.voice.app.module.room.model.request.DissolveRoomDTO;
 import com.voice.app.module.room.model.request.RoomBrowseQuery;
+import com.voice.app.module.room.model.response.RoomDetailVO;
 import com.voice.app.module.room.model.response.RoomListVO;
 import com.voice.app.module.room.model.response.RoomVO;
 import com.voice.app.module.user.model.request.CursorParam;
+import com.voice.common.error.BizException;
+import com.voice.common.error.ErrorCode;
 import com.voice.infrastructure.media.MediaStorageService;
 import com.voice.room.model.command.CreateRoomCommand;
 import com.voice.room.service.RoomService;
@@ -34,7 +37,7 @@ public class RoomFacade {
      * 创建房间。房主取登录上下文。封面提交后打开审核。
      *
      * @param request 名称、封面、可选背景和简介
-     * @return 新建的房间
+     * @return 新建的房间号
      */
     @Transactional
     public RoomVO create(CreateRoomDTO request) {
@@ -42,7 +45,16 @@ public class RoomFacade {
         CreateRoomCommand command = request == null ? new CreateRoomCommand() : request.clone(CreateRoomCommand.class);
         command.setOwnerUserId(LoginContext.requireUserId());
         command.setAdminCreate(false);
-        return RoomAssembler.room(rooms.create(command), storage::publicUrl);
+        return RoomAssembler.room(rooms.create(command));
+    }
+
+    /** 查询房间公开资料，不申请进房会话。 */
+    public RoomDetailVO detail(String roomNo) {
+        // 路径参数按原字符串校验，避免数字转换丢失前导零。
+        if (roomNo == null || !roomNo.matches("[0-9]{7}")) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "房间号必须为七位数字");
+        }
+        return RoomAssembler.detail(rooms.detail(roomNo), storage::publicUrl);
     }
 
     /**

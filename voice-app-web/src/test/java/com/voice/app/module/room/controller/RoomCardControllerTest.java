@@ -50,7 +50,46 @@ class RoomCardControllerTest {
         ReflectionTestUtils.setField(facade, "storage", storage);
         var controller = new RoomController();
         ReflectionTestUtils.setField(controller, "rooms", facade);
-        return MockMvcBuilders.standaloneSetup(controller).addInterceptors(new RoomSessionInterceptor()).build();
+        return MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new com.voice.infrastructure.web.GlobalExceptionHandler())
+                .addInterceptors(new RoomSessionInterceptor()).build();
+    }
+
+    /** 房外可按字符串房间号查询详情，密码房不返回任何密码字段。 */
+    @Test
+    void detailReturnsPublicInformation() throws Exception {
+        var service = mock(RoomService.class);
+        var room = new RoomView();
+        room.setRoomNo("0123456");
+        room.setOwnerUserId("37261948");
+        room.setAccessType("PASSWORD");
+        room.setSeatCount(12);
+        room.setSeatMode("QUEUE");
+        room.setQueueMode("AUTO");
+        room.setCoverKey("admin/default.png");
+        room.setBackgroundKey("admin/night.png");
+        when(service.detail("0123456")).thenReturn(room);
+        var client = mvc(service);
+        client.perform(post("/room/detail/0123456"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.roomNo").value("0123456"))
+                .andExpect(jsonPath("$.data.ownerUserId").value("37261948"))
+                .andExpect(jsonPath("$.data.accessType").value("PASSWORD"))
+                .andExpect(jsonPath("$.data.seatCount").value(12))
+                .andExpect(jsonPath("$.data.seatMode").value("QUEUE"))
+                .andExpect(jsonPath("$.data.queueMode").value("AUTO"))
+                .andExpect(jsonPath("$.data.coverUrl").value("https://cdn.example/admin/default.png"))
+                .andExpect(jsonPath("$.data.backgroundUrl").value("https://cdn.example/admin/night.png"))
+                .andExpect(jsonPath("$.data.password").doesNotExist())
+                .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
+        client.perform(post("/room/detail/123456"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
+        client.perform(post("/room/detail/123456x"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
+        verify(service).detail("0123456");
+        org.mockito.Mockito.verifyNoMoreInteractions(service);
     }
 
     /** 拆分后图库和关注仍允许房外访问，关注身份取自登录上下文。 */

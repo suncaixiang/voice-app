@@ -91,9 +91,9 @@ public class AuthFacade {
     }
 
     /**
-     * 保存资料后，按结果返回账号或原来的业务错误。
+     * 完善资料，保留原有年龄和注册名额错误码。
      */
-    public AccountVO complete(CompleteProfileDTO request) {
+    public void complete(CompleteProfileDTO request) {
         ProfileResultBO result = accounts.complete(LoginContext.require(), profile(request));
         // Core 用结果码表示拒绝。这里改成对应业务错误，避免客户端把账号当成已完善。
         if (result.outcome() == ProfileOutcome.UNDERAGE) {
@@ -105,7 +105,6 @@ public class AuthFacade {
         if (result.outcome() == ProfileOutcome.IP_LIMIT) {
             throw new BizException(ErrorCode.IP_LIMIT);
         }
-        return view(result.account());
     }
 
     /** 修改资料并同步房间国家，写事务提交后直接返回。 */

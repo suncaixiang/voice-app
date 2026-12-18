@@ -126,14 +126,14 @@ public class RelationFacade {
     /**
      * 已读一类红点。版本必须是数字且不超过最新版本。
      */
-    public RedDotVO read(RedDotReadDTO request) {
+    public void read(RedDotReadDTO request) {
         RedDotType type = RedDotType.of(request.type());
         // 未知类型不交给 Core，避免写成无法已读的红点。
         if (type == null) {
             throw new BizException(ErrorCode.BAD_REQUEST, "红点类型不正确");
         }
         // 版本先转成长整型。数字不合法或超过最新版本由 Core 拒绝。
-        return RelationAssembler.redDot(redDotService.markRead(LoginContext.requireUserId(), type, version(request.readVersion())));
+        redDotService.markRead(LoginContext.requireUserId(), type, version(request.readVersion()));
     }
 
     /**

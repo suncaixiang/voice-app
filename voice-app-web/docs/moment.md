@@ -47,7 +47,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 ## 发布状态与失败弹窗
 
-发布响应中的 `data.id` 对应通知中的 `momentId`。纯文字直接返回 `COMPLETED`。有图片时返回 `PENDING`，本人主页显示「上传中」。
+`POST /app/moments` 成功时 `code = 0`，`data` 为空。刷新本人主页读取动态 ID 和审核状态。纯文字直接发布，有图片待审时显示「上传中」。通知中的 `momentId` 对应列表项的 `id`。
 
 | 状态 | 条件 | App 处理 |
 |---|---|---|
@@ -111,6 +111,8 @@ APP 本机：`http://127.0.0.1:8080/app`
 `avatarUrl` 为空时用客户端默认头像。在线状态读失败时整页 `50301`，页面上的人保持未知，不要改成离线。
 
 ## 评论
+
+`POST /app/moments/{id}/comments/create` 成功时 `code = 0`，`data` 为空。需要显示新评论时刷新评论列表。
 
 `GET /app/moments/{id}/comments?size=20`
 

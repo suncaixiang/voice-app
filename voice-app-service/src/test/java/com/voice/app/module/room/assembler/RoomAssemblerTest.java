@@ -23,17 +23,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * @author scx
  */
 class RoomAssemblerTest {
+    /** 创建响应仅包含七位房间号。 */
     @Test
-    void createKeepsEmptyCoverUrl() {
+    void createReturnsOnlyRoomNo() {
         RoomView view = view();
-        RoomVO vo = RoomAssembler.room(view, key -> key == null ? null : "https://cdn/" + key);
-        assertEquals("4829173", vo.roomNo());
-        assertEquals("37261948", vo.ownerUserId());
-        assertEquals("https://cdn/room-cover/a.jpg", vo.coverUrl());
-        assertEquals("https://cdn/admin/b.jpg", vo.backgroundUrl());
-        assertEquals(12, vo.seatCount());
-        assertEquals("QUEUE", vo.seatMode());
-        assertEquals("MANUAL", vo.queueMode());
+        view.setRoomNo("0123456");
+        assertEquals("0123456", RoomAssembler.room(view).roomNo());
+        assertEquals(1, RoomVO.class.getRecordComponents().length);
     }
 
     /** 封面、背景和国旗都通过已有存储服务生成公开地址，保留房间的国家代码。 */
@@ -109,7 +105,7 @@ class RoomAssemblerTest {
         RoomView view = view();
         view.setCoverKey(null);
         view.setBackgroundKey(null);
-        RoomVO vo = RoomAssembler.room(view, key -> key == null ? null : "https://cdn/" + key);
+        var vo = RoomAssembler.list(new PageResult<>(List.of(view), null), key -> key).items().getFirst();
         assertNull(vo.coverUrl());
         assertNull(vo.backgroundUrl());
     }

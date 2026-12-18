@@ -79,7 +79,7 @@ class ControllerArchitectureTest {
             return Set.of("follow", "unfollow", "following", "followers").contains(method.getName());
         }
         return method.getOwner().isEquivalentTo(RoomController.class)
-                && Set.of("create", "list", "online").contains(method.getName());
+                && Set.of("create", "detail", "list", "online").contains(method.getName());
     }
 
     /** 对外方法的参数和返回值，包括泛型参数，都不能是 dataobject。 */

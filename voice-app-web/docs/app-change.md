@@ -1,6 +1,18 @@
 # App 本次改动
 
-**修改资料** `POST /app/auth/profile/update` 请求参数不变。成功时 `code = 0`，`data` 为空。需要最新资料时调用 `GET /app/auth/account`，详见[当前账号](token-auth.md#当前账号)。
+## 写接口响应变更
+
+以下 POST 接口请求参数不变。按 `code = 0` 判断成功，不用空数据覆盖本地资料。
+
+| 接口 | 成功时的 `data` | 需要刷新时调用 |
+|---|---|---|
+| `/app/moments` | 空 | `GET /app/moments/profile/{userId}` |
+| `/app/moments/{id}/comments/create` | 空 | `GET /app/moments/{id}/comments` |
+| `/app/red-dot/read` | 空 | `GET /app/red-dot/list` |
+| `/app/auth/profile`、`/app/auth/profile/update` | 空 | `GET /app/auth/account` |
+| `/app/room/create` | `{"roomNo":"0123456"}` | 保存七位字符串房间号，用于进房 |
+
+发布动态成功后无需解析 ID 或审核状态。收到审核通知时，用通知中的 `momentId` 匹配列表项的 `id`。
 
 **2026-12-18 问题反馈** 见[上传附件与提交反馈](feedback.md)。`LOGIN_REGISTRATION` 支持免登录反馈，用 `/app/media/images/upload-anonymous?scene=LOGIN_FEEDBACK` 上传，用 `/app/feedback/submit-anonymous` 提交，两次请求的 `Authorization` 均可选。携带有效凭证时记录当前账号。其他类型需要登录，沿用 `/app/media/images/upload?scene=FEEDBACK` 上传，用 `/app/feedback/submit` 提交。提交时通过 `objectKeys` 传图片和视频，合计最多 3 个。WhatsApp 选填，只允许数字。
 
@@ -138,6 +150,7 @@ GET 把同样字段放在 query：`?size=20`，下一页再加 `cursor=`。
 | 方法 | 路径 | 登录 | 作用 |
 |---|---|---|---|
 | POST | `/app/room/create` | 要 | 创建房间。一人一间，解散后也不能再创建 |
+| POST | `/app/room/detail/{roomNo}` | 要 | 按房间号查询公开资料，无需进房 |
 | POST | `/app/room/list` | 要 | 首页和发现页共用的房间列表，可按国家筛选 |
 | POST | `/app/room/online` | 要 | 随机展示至少一人在线的房间 |
 | POST | `/app/room/backgrounds` | 要 | 启用中的背景图 |
@@ -167,7 +180,7 @@ GET 把同样字段放在 query：`?size=20`，下一页再加 `cursor=`。
 
 `POST /app/room/create`
 
-资料未完成返回 `40310`。已经创建过房间（含已解散）返回 `40903`。默认公开，国家沿用房主资料。新房的麦位数和模式取自运营配置，建房请求无需传入。按响应中的 `seatCount`（2、6、12、24）、`seatMode`（`FREE` 自由上麦、`QUEUE` 排麦）和 `queueMode`（`AUTO` 自动批准、`MANUAL` 手动批准）展示。`POST /app/auth/profile/update` 改国家后同步该用户所有房间。
+资料未完成返回 `40310`。已经创建过房间（含已解散）返回 `40903`。默认公开，国家沿用房主资料。新房的麦位数和模式取自运营配置，建房请求无需传入。`POST /app/auth/profile/update` 改国家后同步该用户所有房间。
 
 ```json
 {
@@ -182,21 +195,42 @@ GET 把同样字段放在 query：`?size=20`，下一页再加 `cursor=`。
 
 封面先走上传接口 `scene=ROOM_COVER`。机审通过即可展示原图，人工结论优先。未通过时 `coverUrl` 返回后台默认封面，未配置时为空，客户端使用本地占位图。审核通过不推送，刷新时以接口返回值为准。背景从图库接口选 `objectKey`。未选时 `backgroundUrl` 为空。
 
+创建成功仅返回房间号，读取 `data.roomNo`，保留前导零。封面、背景等展示字段以查询结果为准。
+
+```json
+{"roomNo":"0123456"}
+```
+
+### 房间详情
+
+`POST /app/room/detail/{roomNo}` 需要登录，无需进房或携带 `X-Room-Session-Id`。无请求体。将建房返回的 `data.roomNo` 放入路径，保留七位数字和前导零。
+
+```http
+POST /app/room/detail/0123456
+```
+
+成功时的 `data` 示例
+
 ```json
 {
-  "roomNo": "4829173",
+  "roomNo": "0123456",
   "ownerUserId": "37261948",
   "roomName": "Night Talk",
   "coverUrl": null,
-  "backgroundUrl": "https://cdn.example/admin/20261215/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.jpg",
+  "backgroundUrl": "https://cdn.example/admin/night.jpg",
   "introduction": "late night",
   "countryCode": "SA",
-  "accessType": "OPEN",
+  "accessType": "PASSWORD",
   "seatCount": 12,
-  "seatMode": "FREE",
+  "seatMode": "QUEUE",
   "queueMode": "AUTO"
 }
 ```
+
+- `accessType` 为 `OPEN` 或 `PASSWORD`。密码房仅在进房时校验密码，详情不返回密码。
+- 封面未过审时使用默认封面。封面或背景地址为空时使用客户端占位图。
+- `seatCount` 为麦位数，`seatMode` 为 `FREE` 或 `QUEUE`，`queueMode` 为 `AUTO` 或 `MANUAL`。
+- 房间号格式错误返回 `40000`，房间不存在或已解散返回 `40400`。
 
 ### 背景图库
 

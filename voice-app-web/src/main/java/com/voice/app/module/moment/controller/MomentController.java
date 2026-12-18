@@ -4,7 +4,6 @@ import com.voice.app.module.moment.facade.MomentFacade;
 import com.voice.app.module.moment.model.request.CreateMomentCommentDTO;
 import com.voice.app.module.moment.model.request.PublishMomentDTO;
 import com.voice.app.module.moment.model.response.MomentCommentListVO;
-import com.voice.app.module.moment.model.response.MomentCommentVO;
 import com.voice.app.module.moment.model.response.MomentListVO;
 import com.voice.app.module.moment.model.response.MomentVO;
 import com.voice.app.module.user.model.request.CursorParam;
@@ -40,8 +39,9 @@ public class MomentController {
      */
     @Operation(summary = "发布动态", description = "需要登录。正文和图片不能都空。有图最多 9 张，发布后待审核，仅作者可见。纯文字直接进入广场。")
     @PostMapping
-    public ApiResponse<MomentVO> publish(@Valid @RequestBody PublishMomentDTO request) {
-        return ApiResponse.ok(moments.publish(request), RequestIds.current());
+    public ApiResponse<Void> publish(@Valid @RequestBody PublishMomentDTO request) {
+        moments.publish(request);
+        return ApiResponse.ok(null, RequestIds.current());
     }
 
     /**
@@ -125,8 +125,9 @@ public class MomentController {
      */
     @Operation(summary = "发表评论", description = "需要登录。parentId 为空是一级评论。有值则回复该评论；若点的是回复，仍挂在其所属一级评论下。被回复评论必须属于这条动态且未删除。评论数只计一级评论。")
     @PostMapping("/{id}/comments/create")
-    public ApiResponse<MomentCommentVO> addComment(@PathVariable long id, @Valid @RequestBody CreateMomentCommentDTO request) {
-        return ApiResponse.ok(moments.addComment(id, request), RequestIds.current());
+    public ApiResponse<Void> addComment(@PathVariable long id, @Valid @RequestBody CreateMomentCommentDTO request) {
+        moments.addComment(id, request);
+        return ApiResponse.ok(null, RequestIds.current());
     }
 
     /**

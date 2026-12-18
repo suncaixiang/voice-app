@@ -4,6 +4,7 @@ import com.voice.app.module.room.model.response.RoomBackgroundVO;
 import com.voice.app.module.room.model.response.RoomCardVO;
 import com.voice.app.module.room.model.response.RoomFollowerListVO;
 import com.voice.app.module.room.model.response.RoomFollowerVO;
+import com.voice.app.module.room.model.response.RoomDetailVO;
 import com.voice.app.module.room.model.response.RoomListVO;
 import com.voice.app.module.room.model.response.RoomVO;
 import com.voice.app.module.user.model.request.CursorParam;
@@ -27,16 +28,15 @@ public final class RoomAssembler {
     private RoomAssembler() {
     }
 
-    /**
-     * 创建接口返回的房间。
-     *
-     * @param view      Core 结果
-     * @param publicUrl 对象键转公开地址
-     * @return 房间
-     */
-    public static RoomVO room(RoomView view, Function<String, String> publicUrl) {
-        // 内部主键、解散状态和时间不给创建结果。封面和背景只给公开地址。
-        return new RoomVO(
+    /** 创建成功只返回房间号，保留前导零。 */
+    public static RoomVO room(RoomView view) {
+        return new RoomVO(view.getRoomNo());
+    }
+
+    /** 仅映射允许房外查看的基础字段，图片对象键转换为公开地址。 */
+    public static RoomDetailVO detail(RoomView view, Function<String, String> publicUrl) {
+        // 内部主键、解散状态和时间不给详情接口。封面和背景只给公开地址。
+        return new RoomDetailVO(
                 view.getRoomNo(),
                 view.getOwnerUserId(),
                 view.getRoomName(),

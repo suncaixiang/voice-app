@@ -14,6 +14,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 | 方法 | 路径 | 登录 | 作用 |
 |---|---|---|---|
 | POST | `/app/room/create` | 要 | 创建房间。一人一间，解散后也不能再创建 |
+| POST | `/app/room/detail/{roomNo}` | 要 | 按房间号查询公开资料，无需进房 |
 | POST | `/app/room/list` | 要 | 首页和发现页共用的房间列表，可按国家筛选 |
 | POST | `/app/room/online` | 要 | 随机展示至少一人在线的房间 |
 | POST | `/app/room/backgrounds` | 要 | 启用中的背景图 |
@@ -31,7 +32,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 `POST /app/room/create`
 
-资料未完成返回 `40310`。已经创建过房间（含已解散）返回 `40903`。默认公开，国家沿用房主资料。新房的麦位数和模式取自运营配置，建房请求无需传入。按响应中的 `seatCount`（2、6、12、24）、`seatMode`（`FREE` 自由上麦、`QUEUE` 排麦）和 `queueMode`（`AUTO` 自动批准、`MANUAL` 手动批准）展示。`POST /app/auth/profile/update` 改国家后同步该用户所有房间。
+资料未完成返回 `40310`。已经创建过房间（含已解散）返回 `40903`。默认公开，国家沿用房主资料。新房的麦位数和模式取自运营配置，建房请求无需传入。`POST /app/auth/profile/update` 改国家后同步该用户所有房间。
 
 ```json
 {
@@ -46,21 +47,42 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 封面先走上传接口 `scene=ROOM_COVER`。机审通过即可展示原图，人工结论优先。未通过时 `coverUrl` 返回后台默认封面，未配置时为空，客户端使用本地占位图。审核通过不推送，刷新时以接口返回值为准。背景从图库接口选 `objectKey`。未选时 `backgroundUrl` 为空。
 
+创建成功仅返回房间号，读取 `data.roomNo`，保留前导零。封面、背景等展示字段以查询结果为准。
+
+```json
+{"roomNo":"0123456"}
+```
+
+## 房间详情
+
+`POST /app/room/detail/{roomNo}` 需要登录，无需进房或携带 `X-Room-Session-Id`。无请求体。将建房返回的 `data.roomNo` 放入路径，保留七位数字和前导零。
+
+```http
+POST /app/room/detail/0123456
+```
+
+成功时的 `data` 示例
+
 ```json
 {
-  "roomNo": "4829173",
+  "roomNo": "0123456",
   "ownerUserId": "37261948",
   "roomName": "Night Talk",
   "coverUrl": null,
-  "backgroundUrl": "https://cdn.example/admin/20261215/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.jpg",
+  "backgroundUrl": "https://cdn.example/admin/night.jpg",
   "introduction": "late night",
   "countryCode": "SA",
-  "accessType": "OPEN",
+  "accessType": "PASSWORD",
   "seatCount": 12,
-  "seatMode": "FREE",
+  "seatMode": "QUEUE",
   "queueMode": "AUTO"
 }
 ```
+
+- `accessType` 为 `OPEN` 或 `PASSWORD`。密码房仅在进房时校验密码，详情不返回密码。
+- 封面未过审时使用默认封面。封面或背景地址为空时使用客户端占位图。
+- `seatCount` 为麦位数，`seatMode` 为 `FREE` 或 `QUEUE`，`queueMode` 为 `AUTO` 或 `MANUAL`。
+- 房间号格式错误返回 `40000`，房间不存在或已解散返回 `40400`。
 
 ## 背景图库
 

@@ -1,5 +1,7 @@
 package com.voice.app.module.room.facade;
 
+import com.voice.room.service.RoomSessionService;
+import com.voice.room.service.RoomPasswordService;
 import com.voice.app.context.LoginContext;
 import com.voice.app.context.RoomContext;
 import com.voice.app.module.room.model.request.CreateRoomDTO;
@@ -46,6 +48,8 @@ import static org.mockito.Mockito.when;
  * @author scx
  */
 class RoomMemberFacadeTest {
+    private final RoomSessionService sessionService = mock(RoomSessionService.class);
+    private final RoomPasswordService passwordService = mock(RoomPasswordService.class);
     private final RoomMemberService members = mock(RoomMemberService.class);
     private final MediaStorageService storage = mock(MediaStorageService.class);
     /** 会话操作独立绑定登录上下文。 */
@@ -54,7 +58,7 @@ class RoomMemberFacadeTest {
 
     @BeforeEach
     void setup() {
-        ReflectionTestUtils.setField(sessions, "members", members);
+        ReflectionTestUtils.setField(sessions, "sessionService", sessionService);
         ReflectionTestUtils.setField(facade, "members", members);
         ReflectionTestUtils.setField(facade, "storage", storage);
         UserAccountDO user = new UserAccountDO();
@@ -129,7 +133,7 @@ class RoomMemberFacadeTest {
     @Test
     void distinguishesLoginFromRoomSession() {
         sessions.leave(new RoomSessionDTO("0123456"), "room-session");
-        verify(members).leave(new RoomSessionCommand(
+        verify(sessionService).leave(new RoomSessionCommand(
                 "0123456", "01234567", "login-session", "room-session", "REGULAR", "NORMAL"));
         LoginContext.clear();
         assertThrows(BizException.class, LoginContext::requireSessionId);
@@ -139,7 +143,7 @@ class RoomMemberFacadeTest {
     @Test
     void contextUsesVerifiedRoomAndOriginalLogin() {
         var login = new RoomSessionCommand(null, "01234567", "login-session", "sid", "REGULAR", "NORMAL");
-        when(members.requireSession(login)).thenAnswer(invocation -> {
+        when(sessionService.requireSession(login)).thenAnswer(invocation -> {
             // 模拟校验期间上下文已被清理，不能再次读取并混用其他登录身份。
             LoginContext.clear();
             return new RoomSessionView("0123456", "sid", RoomRole.ADMIN, true,
@@ -151,7 +155,7 @@ class RoomMemberFacadeTest {
         assertEquals("01234567", context.getUserId());
         assertEquals("login-session", context.getOperator().loginSessionId());
         assertEquals("sid", context.getOperator().sessionId());
-        verify(members).requireSession(login);
+        verify(sessionService).requireSession(login);
     }
 
     /** 匿名访问、仅有账号以及完整设备登录的要求彼此独立。 */
@@ -168,7 +172,7 @@ class RoomMemberFacadeTest {
     @Test
     void currentWithoutConfirmedRoomIsEmpty() {
         assertNull(sessions.current());
-        verify(members).current(new RoomSessionCommand(null, "01234567", "login-session", null, "REGULAR", "NORMAL"));
+        verify(sessionService).current(new RoomSessionCommand(null, "01234567", "login-session", null, "REGULAR", "NORMAL"));
     }
 
     @Test
@@ -195,7 +199,7 @@ class RoomMemberFacadeTest {
         RoomMemberQuery query = new RoomMemberQuery();
         query.setRoomNo("7654321");
         assertThrows(BizException.class, () -> facade.list(query));
-        Mockito.verifyNoInteractions(members);
+        Mockito.verifyNoInteractions(members, sessionService);
     }
 
     /** 房外及跨房解散均不能进入核心业务，合法请求传递原会话。 */
@@ -203,11 +207,11 @@ class RoomMemberFacadeTest {
     @Test
     void passwordChangesUseRoomContext() {
         var passwords = new RoomPasswordFacade();
-        ReflectionTestUtils.setField(passwords, "members", members);
+        ReflectionTestUtils.setField(passwords, "passwordService", passwordService);
         var operator = new RoomSessionCommand("0123456", "01234567", "login", "sid", "REGULAR", "NORMAL");
         RoomContext.set(new RoomContext(operator, RoomRole.ADMIN));
         passwords.setPassword(new com.voice.app.module.room.model.request.SetRoomPasswordDTO(null, "0012"));
-        verify(members).setPassword(operator, "0012");
+        verify(passwordService).setPassword(operator, "0012");
         var other = new com.voice.app.module.room.model.request.RemoveRoomPasswordDTO("7654321");
         assertEquals(ErrorCode.ROOM_SESSION_MISMATCH,
                 assertThrows(BizException.class, () -> passwords.removePassword(other)).errorCode());
@@ -236,6 +240,6 @@ class RoomMemberFacadeTest {
         RoomSessionDTO room = new RoomSessionDTO("0123456");
         assertThrows(BizException.class, () -> sessions.confirm(room, null));
         assertThrows(BizException.class, () -> sessions.leave(room, " "));
-        Mockito.verifyNoInteractions(members);
+        Mockito.verifyNoInteractions(members, sessionService);
     }
 }

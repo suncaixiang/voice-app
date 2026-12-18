@@ -1,5 +1,7 @@
 # App 本次改动
 
+**修改资料** `POST /app/auth/profile/update` 请求参数不变。成功时 `code = 0`，`data` 为空。需要最新资料时调用 `GET /app/auth/account`，详见[当前账号](token-auth.md#当前账号)。
+
 **2026-12-18 问题反馈** 见[上传附件与提交反馈](feedback.md)。`LOGIN_REGISTRATION` 支持免登录反馈，用 `/app/media/images/upload-anonymous?scene=LOGIN_FEEDBACK` 上传，用 `/app/feedback/submit-anonymous` 提交，两次请求的 `Authorization` 均可选。携带有效凭证时记录当前账号。其他类型需要登录，沿用 `/app/media/images/upload?scene=FEEDBACK` 上传，用 `/app/feedback/submit` 提交。提交时通过 `objectKeys` 传图片和视频，合计最多 3 个。WhatsApp 选填，只允许数字。
 
 **2026-12-17** 先看[四个列表接口联调清单](frontend-2026-12-17.md)。本次新增随机在线房间和全站在线用户。首页和发现页增加可选的国家筛选，默认查询全部。三个房间列表的卡片均增加国旗、在线人数及最多 9 张轮播头像。

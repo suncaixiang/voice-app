@@ -8,7 +8,7 @@ import com.voice.app.module.room.facade.RoomSessionFacade;
 import com.voice.infrastructure.web.GlobalExceptionHandler;
 import com.voice.room.enums.RoomRole;
 import com.voice.room.model.command.RoomSessionCommand;
-import com.voice.room.service.RoomService;
+import com.voice.room.service.RoomBackgroundService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,7 +42,7 @@ class RoomBackgroundControllerTest {
     /** 模拟已确认的会话。 */
     private final RoomSessionFacade sessions = mock(RoomSessionFacade.class);
     /** 核对传给 Core 的操作人和背景图。 */
-    private final RoomService rooms = mock(RoomService.class);
+    private final RoomBackgroundService rooms = mock(RoomBackgroundService.class);
     /** 使用实际控制器、拦截器及 Facade。 */
     private MockMvc mvc;
 
@@ -52,7 +52,7 @@ class RoomBackgroundControllerTest {
         var interceptor = new RoomSessionInterceptor();
         ReflectionTestUtils.setField(interceptor, "sessions", sessions);
         var facade = new RoomBackgroundFacade();
-        ReflectionTestUtils.setField(facade, "rooms", rooms);
+        ReflectionTestUtils.setField(facade, "backgroundService", rooms);
         var controller = new RoomBackgroundController();
         ReflectionTestUtils.setField(controller, "backgroundFacade", facade);
         mvc = MockMvcBuilders.standaloneSetup(controller).addInterceptors(interceptor)

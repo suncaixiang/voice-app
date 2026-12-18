@@ -40,7 +40,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 ## 自己的资料
 
-`GET /app/auth/account`。登录、完善资料、更新资料返回的 `account` 字段相同。
+`GET /app/auth/account`。账号字段与登录、完善资料返回的字段一致。修改资料成功后仅返回成功标识，需要刷新时再查询当前账号。
 
 三个数量可点，进入对应名单。角标用 `redDots` 里同 `type` 的 `hasRedDot` 和 `unreadCount`。`FOLLOWING` 是关注，`FOLLOWER` 是粉丝，`FRIEND` 是好友。`latestVersion`、`readVersion` 是字符串。
 

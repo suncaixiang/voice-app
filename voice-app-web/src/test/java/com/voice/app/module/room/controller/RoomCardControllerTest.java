@@ -56,11 +56,11 @@ class RoomCardControllerTest {
     /** 拆分后图库和关注仍允许房外访问，关注身份取自登录上下文。 */
     @Test
     void backgroundsAndFollowsUseSeparateFacades() throws Exception {
-        var rooms = mock(RoomService.class);
+        var rooms = mock(com.voice.room.service.RoomBackgroundService.class);
         var storage = mock(MediaStorageService.class);
         var follows = mock(RoomFollowService.class);
         var gallery = new RoomBackgroundFacade();
-        ReflectionTestUtils.setField(gallery, "rooms", rooms);
+        ReflectionTestUtils.setField(gallery, "backgroundService", rooms);
         ReflectionTestUtils.setField(gallery, "storage", storage);
         var backgrounds = new RoomBackgroundController();
         ReflectionTestUtils.setField(backgrounds, "backgroundFacade", gallery);

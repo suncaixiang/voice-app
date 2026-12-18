@@ -9,7 +9,7 @@ import com.voice.app.module.room.model.response.RoomSessionVO;
 import com.voice.common.error.BizException;
 import com.voice.common.error.ErrorCode;
 import com.voice.room.model.command.RoomSessionCommand;
-import com.voice.room.service.RoomMemberService;
+import com.voice.room.service.RoomSessionService;
 import com.voice.user.dataobject.UserAccountDO;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -21,15 +21,15 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class RoomSessionFacade {
-    /** 房间成员业务。 */
+    /** 进退房和会话校验。 */
     @Resource
-    private RoomMemberService members;
+    private RoomSessionService sessionService;
 
     /** 请求头只提供房间会话，房间号和角色以服务端校验结果为准。 */
     public RoomContext requireSession(String sessionId) {
         // 拦截器尚未解析请求体，由登录账号和会话编号定位当前房间。
         RoomSessionCommand login = command(null, sessionId);
-        return RoomContext.confirmed(login, members.requireSession(login));
+        return RoomContext.confirmed(login, sessionService.requireSession(login));
     }
 
     /**
@@ -45,7 +45,7 @@ public class RoomSessionFacade {
         }
         // 密码仅随本次进房申请传递，不写入会话上下文。
         RoomSessionCommand operator = command(request.roomNo(), sessionId);
-        return RoomMemberAssembler.session(members.join(operator, requestId, request.password()));
+        return RoomMemberAssembler.session(sessionService.join(operator, requestId, request.password()));
     }
 
     /**
@@ -57,7 +57,7 @@ public class RoomSessionFacade {
      */
     public RoomSessionVO confirm(RoomSessionDTO request, String sessionId) {
         // 首次确认时用户尚未计入在线名单，由脚本核对待确认会话。
-        return RoomMemberAssembler.session(members.confirm(command(
+        return RoomMemberAssembler.session(sessionService.confirm(command(
                 request == null ? null : request.roomNo(),
                 requireId(sessionId))));
     }
@@ -70,7 +70,7 @@ public class RoomSessionFacade {
      */
     public void leave(RoomSessionDTO request, String sessionId) {
         // 保留请求原有的会话编号，避免迟到的退房请求退出新会话。
-        members.leave(command(
+        sessionService.leave(command(
                 request == null ? null : request.roomNo(),
                 requireId(sessionId)));
     }
@@ -82,7 +82,7 @@ public class RoomSessionFacade {
      */
     public RoomSessionVO current() {
         // 恢复浮窗时客户端可能已丢失房间会话，只按当前登录会话查询。
-        return RoomMemberAssembler.session(members.current(command(null, null)));
+        return RoomMemberAssembler.session(sessionService.current(command(null, null)));
     }
 
     /** 确认和退出允许待确认会话，仍需提供有效格式的请求头。 */

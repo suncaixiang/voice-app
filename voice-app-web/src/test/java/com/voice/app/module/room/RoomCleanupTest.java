@@ -1,6 +1,6 @@
 package com.voice.app.module.room;
 
-import com.voice.room.service.RoomMemberService;
+import com.voice.room.service.RoomLifecycleService;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
@@ -22,9 +22,9 @@ import static org.mockito.Mockito.verify;
 class RoomCleanupTest {
     @Test
     void rejectedBatchCanRetryAndPendingBatchDoesNotOverlap() {
-        RoomMemberService members = mock(RoomMemberService.class);
+        RoomLifecycleService members = mock(RoomLifecycleService.class);
         RoomCleanup cleanup = new RoomCleanup();
-        ReflectionTestUtils.setField(cleanup, "members", members);
+        ReflectionTestUtils.setField(cleanup, "lifecycleService", members);
         TaskExecutor rejecting = task -> {
             throw new TaskRejectedException("busy");
         };

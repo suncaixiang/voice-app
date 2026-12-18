@@ -30,7 +30,7 @@ import com.voice.user.service.LoginService;
 import com.voice.user.service.UserPresenceService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 客户端登录场景的编排。业务规则仍在 Core。
@@ -57,6 +57,9 @@ public class AuthFacade {
     /** 三类红点。 */
     @Resource
     private RedDotService redDots;
+    /** 资料更新和房间国家同步共用一个写事务。 */
+    @Resource
+    private TransactionTemplate transactions;
     /** 房主改国家时同步房间。 */
     @Resource
     private RoomService rooms;
@@ -105,20 +108,20 @@ public class AuthFacade {
         return view(result.account());
     }
 
-    /**
-     * 更新资料。不修改账号状态。国家变了则同步该用户所有房间。返回的头像和背景图是本人看到的最新图。
-     */
-    @Transactional
-    public AccountVO update(CompleteProfileDTO request) {
+    /** 修改资料并同步房间国家，写事务提交后直接返回。 */
+    public void update(CompleteProfileDTO request) {
         UserAccountDO account = LoginContext.require();
-        String previous = account.getCountryCode();
-        UserAccountDO saved = accounts.updateProfile(account, profile(request));
-        String next = saved.getCountryCode();
-        // 国家没变，或新值是空的，房间国家保持原样，避免把空国家写进已有房间。
-        if (next != null && !next.isBlank() && !next.equals(previous)) {
-            rooms.syncOwnerCountry(saved.getUserId(), next);
-        }
-        return view(saved);
+        CompleteProfileCommand changes = profile(request);
+        transactions.executeWithoutResult(tx -> {
+            // 更新会修改当前账号对象，必须先保留原国家，才能判断是否需要同步。
+            String previous = account.getCountryCode();
+            UserAccountDO saved = accounts.updateProfile(account, changes);
+            String next = saved.getCountryCode();
+            // 国家同步失败时一并回滚资料，空国家不覆盖已有房间。
+            if (next != null && !next.isBlank() && !next.equals(previous)) {
+                rooms.syncOwnerCountry(saved.getUserId(), next);
+            }
+        });
     }
 
     /**
@@ -149,8 +152,9 @@ public class AuthFacade {
      */
     private AccountVO view(UserAccountDO account) {
         UserStatisticsView counts = relations.statistics(account.getUserId());
-        counts.setFollowingLimit(relationLimits.followingLimit());
-        counts.setFriendLimit(relationLimits.friendLimit());
+        var limits = relationLimits.current();
+        counts.setFollowingLimit(limits.followingLimit());
+        counts.setFriendLimit(limits.friendLimit());
         // 本人中心带上限。关系只在看别人时有意义，自己看自己留空，避免被当成已关注。
         UserStatisticsVO statistics = RelationAssembler.statistics(counts, true);
         return AuthAssembler.account(account,

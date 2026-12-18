@@ -110,7 +110,9 @@ flowchart TD
 
 `POST /app/auth/profile` 完善资料，只给 `INCOMPLETE` 的普通用户。通过后状态变为 `NORMAL`。
 
-`POST /app/auth/profile/update` 更新资料，任何已登录账号都可以调用。请求体和完善资料相同。校验相同，不修改账号状态。未满 18 岁返回 `40304`，这次修改不保存。改了 `countryCode` 时，同步该用户所有房间的国家。
+`POST /app/auth/profile/update` 更新资料，任何已登录账号都可以调用。请求体和完善资料相同。校验相同，不修改账号状态。未满 18 岁返回 `40304`，这次修改不保存。改了 `countryCode` 时，同步该用户所有房间的国家。资料修改与房间国家同步一起提交。
+
+保存成功时 `code = 0`，`data` 为空。前端按 `code` 判断保存结果，不再从响应读取账号资料或用空值覆盖本地账号。需要刷新资料时，调用 `GET /app/auth/account`。
 
 ## 刷新凭证
 

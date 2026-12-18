@@ -91,10 +91,11 @@ public class AuthController {
      */
     @Operation(summary = "更新资料", description = "任何已登录账号都可以调用。校验和完善资料相同，不修改账号状态，不重新占用注册名额。"
             + "头像和背景图有变化时进入审核。通过前使用默认图，机审通过即可展示，人工结论优先。"
-            + "改了国家会同步该用户所有房间。错误码：40000 字段不正确，40304 未满 18 岁。")
+            + "改了国家会同步该用户所有房间。成功返回空数据，最新资料通过 GET /app/auth/account 查询。错误码：40000 字段不正确，40304 未满 18 岁。")
     @PostMapping("/profile/update")
-    public ApiResponse<AccountVO> update(@Valid @RequestBody CompleteProfileDTO request) {
-        return ApiResponse.ok(auth.update(request), RequestIds.current());
+    public ApiResponse<Void> update(@Valid @RequestBody CompleteProfileDTO request) {
+        auth.update(request);
+        return ApiResponse.ok(null, RequestIds.current());
     }
 
     /**

@@ -8,7 +8,7 @@ import com.voice.app.module.room.model.response.RoomListVO;
 import com.voice.app.module.room.model.response.RoomVO;
 import com.voice.app.module.user.model.request.CursorParam;
 import com.voice.common.api.PageResult;
-import com.voice.room.dataobject.RoomBackgroundDO;
+import com.voice.room.model.RoomBackgroundView;
 import com.voice.room.model.RoomFollowerView;
 import com.voice.room.model.RoomListQuery;
 import com.voice.room.model.RoomView;
@@ -104,9 +104,9 @@ public final class RoomAssembler {
      * @param publicUrl 对象键转公开地址
      * @return 客户端列表
      */
-    public static List<RoomBackgroundVO> backgrounds(List<RoomBackgroundDO> rows, Function<String, String> publicUrl) {
+    public static List<RoomBackgroundVO> backgrounds(List<RoomBackgroundView> rows, Function<String, String> publicUrl) {
         List<RoomBackgroundVO> items = new ArrayList<>();
-        for (RoomBackgroundDO row : rows) {
+        for (RoomBackgroundView row : rows) {
             // 停用已在 Core 滤掉。主键、排序和时间不给选图接口，对象键要留给创建房间。
             items.add(new RoomBackgroundVO(row.getName(), row.getObjectKey(), publicUrl.apply(row.getObjectKey())));
         }

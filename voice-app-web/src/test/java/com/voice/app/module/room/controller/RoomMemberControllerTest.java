@@ -6,7 +6,7 @@ import com.voice.app.module.room.facade.RoomSessionFacade;
 import com.voice.app.module.room.facade.RoomPasswordFacade;
 import com.voice.app.module.room.model.request.JoinRoomDTO;
 import com.voice.app.module.room.model.request.SetRoomPasswordDTO;
-import com.voice.common.error.RoomPasswordException;
+import com.voice.room.error.RoomPasswordException;
 import com.voice.infrastructure.web.GlobalExceptionHandler;
 import com.voice.app.module.room.model.request.RoomMemberQuery;
 import com.voice.app.module.room.model.request.RoomSessionDTO;

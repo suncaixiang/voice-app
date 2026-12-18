@@ -6,7 +6,7 @@ import com.voice.app.module.room.model.request.RoomAdminDTO;
 import com.voice.app.module.room.model.request.RoomAdminListDTO;
 import com.voice.app.module.room.model.response.RoomMemberListVO;
 import com.voice.infrastructure.media.MediaStorageService;
-import com.voice.room.service.RoomMemberService;
+import com.voice.room.service.RoomAdminService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
@@ -17,9 +17,9 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class RoomAdminFacade {
-    /** 房间成员业务。 */
+    /** 管理员名单和任免。 */
     @Resource
-    private RoomMemberService members;
+    private RoomAdminService adminService;
     /** 对象键拼公开地址。 */
     @Resource
     private MediaStorageService storage;
@@ -33,7 +33,7 @@ public class RoomAdminFacade {
     public RoomMemberListVO admins(RoomAdminListDTO request) {
         RoomContext context = RoomContext.require(request == null ? null : request.roomNo());
         return RoomMemberAssembler.list(
-                members.admins(context.getRoomNo()),
+                adminService.admins(context.getRoomNo()),
                 storage::publicUrl);
     }
 
@@ -44,7 +44,7 @@ public class RoomAdminFacade {
      */
     public void addAdmin(RoomAdminDTO request) {
         // 操作人取自已校验的房间上下文，客户端只能指定目标用户和房间。
-        members.addAdmin(RoomContext.requireOperator(request.roomNo()), request.userId());
+        adminService.addAdmin(RoomContext.requireOperator(request.roomNo()), request.userId());
     }
 
     /**
@@ -54,6 +54,6 @@ public class RoomAdminFacade {
      */
     public void removeAdmin(RoomAdminDTO request) {
         // 只要求操作人仍在本房，允许撤销已离房管理员的权限。
-        members.removeAdmin(RoomContext.requireOperator(request.roomNo()), request.userId());
+        adminService.removeAdmin(RoomContext.requireOperator(request.roomNo()), request.userId());
     }
 }

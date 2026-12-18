@@ -1,6 +1,6 @@
 package com.voice.app.module.room;
 
-import com.voice.room.service.RoomMemberService;
+import com.voice.room.service.RoomLifecycleService;
 import jakarta.annotation.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,7 +27,7 @@ public class RoomCleanup {
     private TaskExecutor worker;
     /** 成员会话清理。 */
     @Resource
-    private RoomMemberService members;
+    private RoomLifecycleService lifecycleService;
 
     /**
      * 每轮优先清理过期心跳。线程池繁忙时保留撤权任务等待下轮。
@@ -35,7 +35,7 @@ public class RoomCleanup {
     @Scheduled(fixedDelay = 3000)
     public void cleanup() {
         // 先清理过期在线成员，上一批声网撤权未结束也不影响本轮人数更新。
-        members.cleanup();
+        lifecycleService.cleanup();
         // 上一批撤权还在跑就不再排队，避免堆积。
         if (!running.compareAndSet(false, true)) {
             return;
@@ -53,7 +53,7 @@ public class RoomCleanup {
      */
     private void revoke() {
         try {
-            members.revokeExpired();
+            lifecycleService.revokeExpired();
         } catch (RuntimeException ex) {
             LOG.warn("声网撤权队列处理失败", ex);
         } finally {

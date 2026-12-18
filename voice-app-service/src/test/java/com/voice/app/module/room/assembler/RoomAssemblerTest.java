@@ -5,7 +5,7 @@ import com.voice.app.module.room.model.response.RoomFollowerListVO;
 import com.voice.app.module.room.model.response.RoomListVO;
 import com.voice.app.module.room.model.response.RoomVO;
 import com.voice.common.api.PageResult;
-import com.voice.room.dataobject.RoomBackgroundDO;
+import com.voice.room.model.RoomBackgroundView;
 import com.voice.room.model.RoomFollowerView;
 import com.voice.room.model.RoomView;
 import org.junit.jupiter.api.Test;
@@ -78,7 +78,7 @@ class RoomAssemblerTest {
 
     @Test
     void backgroundsMapImageUrl() {
-        RoomBackgroundDO row = new RoomBackgroundDO();
+        RoomBackgroundView row = new RoomBackgroundView();
         row.setName("Night");
         row.setObjectKey("admin/b.jpg");
         List<RoomBackgroundVO> items = RoomAssembler.backgrounds(List.of(row), key -> "https://cdn/" + key);

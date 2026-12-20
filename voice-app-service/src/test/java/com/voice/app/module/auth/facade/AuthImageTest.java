@@ -79,10 +79,8 @@ class AuthImageTest {
         var user = new UserAccountDO();
         user.setUserId("10000001");
         user.setCountryCode("AE");
-        when(accounts.updateProfile(any(), any())).thenAnswer(call -> {
-            user.setCountryCode("SA");
-            return user;
-        });
+        // 国家变化由 Core 在锁内判定，Facade 只负责同步。
+        when(accounts.updateProfile(org.mockito.ArgumentMatchers.eq(user.getUserId()), any())).thenReturn("SA");
         LoginContext.set(user);
         try {
             var dto = new CompleteProfileDTO("Nora", null, null, null, "FEMALE", "2000-01-15", "SA");

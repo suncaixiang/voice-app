@@ -35,7 +35,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
@@ -123,7 +122,7 @@ class RoomMemberFacadeTest {
         verify(rooms).create(captor.capture());
         CreateRoomCommand command = captor.getValue();
         assertEquals("01234567", command.getOwnerUserId());
-        assertFalse(command.isAdminCreate());
+        verify(rooms, org.mockito.Mockito.never()).createByAdmin(ArgumentMatchers.any(), ArgumentMatchers.anyLong());
         assertEquals("Night Talk", command.getRoomName());
         assertEquals("cover", command.getCoverKey());
         assertEquals("hello", command.getIntroduction());

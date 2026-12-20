@@ -1,15 +1,16 @@
 package com.voice.app.module.room;
 
+import org.springframework.context.event.EventListener;
+import com.voice.room.model.RoomRevocationReady;
 import com.voice.room.service.RoomLifecycleService;
 import jakarta.annotation.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
-import org.springframework.scheduling.annotation.Scheduled;
+
 import org.springframework.stereotype.Component;
 
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 房间心跳超时清理。声网撤权交给应用线程池，避免慢请求阻塞调度。
@@ -20,44 +21,51 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class RoomCleanup {
     /** 后台撤权任务异常。 */
     private static final Logger LOG = LoggerFactory.getLogger(RoomCleanup.class);
-    /** 上一批未结束时不重复排队。 */
-    private final AtomicBoolean running = new AtomicBoolean();
-    /** 由 Spring 管理执行器的启动和关闭。 */
-    @Resource(name = "applicationTaskExecutor")
+    /** 避免相同应用上下文重复注册一组调度任务。 */
+    private final java.util.concurrent.atomic.AtomicBoolean started = new java.util.concurrent.atomic.AtomicBoolean();
+    /** 即时撤权和普通批次分别使用独立执行器。 */
+    @Resource(name = "immediateRtcWorker")
+    private TaskExecutor immediate;
+    /** 普通撤权线程数与独立调度链一一对应，工作线程之间不等待。 */
+    @org.springframework.beans.factory.annotation.Value("${voice.agora.rtc.revoke-concurrency:1}")
+    private int concurrency = 1;
+    /** 普通撤权线程不处理即时拉黑。 */
+    @Resource(name = "rtcWorker")
     private TaskExecutor worker;
+    /** 只在一轮完成后登记下次触发。 */
+    @Resource
+    private com.voice.user.manager.FixedDelayJobs jobs;
     /** 成员会话清理。 */
     @Resource
     private RoomLifecycleService lifecycleService;
 
-    /**
-     * 每轮优先清理过期心跳。线程池繁忙时保留撤权任务等待下轮。
-     */
-    @Scheduled(fixedDelay = 3000)
-    public void cleanup() {
-        // 先清理过期在线成员，上一批声网撤权未结束也不影响本轮人数更新。
-        lifecycleService.cleanup();
-        // 上一批撤权还在跑就不再排队，避免堆积。
-        if (!running.compareAndSet(false, true)) {
+    /** 三项独立触发，任一清理失败不会跳过其他任务。 */
+    @EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    public void start() {
+        if (!started.compareAndSet(false, true)) {
             return;
         }
-        try {
-            worker.execute(this::revoke);
-        } catch (TaskRejectedException ex) {
-            running.set(false);
-            LOG.warn("声网撤权任务未能提交，下一轮重试", ex);
+        var delay = java.time.Duration.ofSeconds(3);
+        jobs.repeat("room-expiry", delay, lifecycleService::cleanup);
+        jobs.repeat("room-close", delay, lifecycleService::retryClosures);
+        for (int index = 0; index < concurrency; index++) {
+            jobs.repeat("rtc", delay, worker, lifecycleService::revokeExpired);
         }
     }
 
-    /**
-     * 失败的任务由 Redis 队列重试，无论成败均释放批次标记。
-     */
-    private void revoke() {
+    /** 拉黑时只领取刚释放的 RTC 编号，不等定时批次或历史积压。 */
+    @EventListener
+    public void revokeImmediately(RoomRevocationReady event) {
         try {
-            lifecycleService.revokeExpired();
-        } catch (RuntimeException ex) {
-            LOG.warn("声网撤权队列处理失败", ex);
-        } finally {
-            running.set(false);
+            immediate.execute(() -> {
+                try {
+                    lifecycleService.revokeNow(event.task());
+                } catch (RuntimeException ex) {
+                    LOG.warn("即时撤权失败，等待队列重试 type={}", ex.getClass().getSimpleName());
+                }
+            });
+        } catch (TaskRejectedException ex) {
+            LOG.warn("即时撤权线程繁忙，等待队列重试");
         }
     }
 }

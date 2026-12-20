@@ -1,14 +1,16 @@
 spring:
   servlet:
     multipart:
-      max-file-size: -1
-      max-request-size: -1
+      max-file-size: 50MB
+      max-request-size: 52MB
+      file-size-threshold: 0B
   jackson:
     time-zone: GMT+3
     serialization:
       write-dates-as-timestamps: false
   datasource:
     hikari:
+      pool-name: voice-app
       connection-init-sql: "SET time_zone = '+03:00'"
   data:
     redis:
@@ -32,9 +34,12 @@ server:
       force-response: true
   tomcat:
     max-http-form-post-size: 6MB
-    max-swallow-size: 6MB
+    # 容器提前拒绝超限表单时，允许有限地读完剩余请求体，避免客户端丢失错误响应。
+    max-swallow-size: 64MB
 
 voice:
+  upload:
+    max-concurrent: 4
   auth:
     # 不透明 Token 不使用 JWT。这个值只用来加密刷新重试的短期缓存。
     jwt-secret: ""
@@ -94,6 +99,11 @@ voice:
       secret-access-key: ""
       cloudfront-domain: ""
   agora:
+    rtc:
+      # 同一实例普通撤权的最大在途数，拉黑即时撤权使用独立线程。
+      revoke-concurrency: 1
+      # 同一声网应用的跨实例总预算，0 表示未设置。大于 1 时每秒预留 1 次给即时撤权。
+      revoke-qps: 0
     chat:
       app-id: ""
       app-certificate: ""

@@ -39,13 +39,14 @@ APP 本机：`http://127.0.0.1:8080/app`
   "roomName": "Night Talk",
   "coverKey": "room-cover/20261214/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
   "backgroundKey": "admin/20261215/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.jpg",
-  "introduction": "late night"
+  "introduction": "late night",
+  "announcement": "Welcome"
 }
 ```
 
-`roomName`、`coverKey` 必填。房间名 4 到 30 个字符。`backgroundKey`、`introduction` 可空。简介最多 200 个字符。屏蔽词会换成 `**`。
+`roomName`、`coverKey` 必填。房间名 4 到 30 个字符。`backgroundKey`、`introduction`、`announcement` 可空。简介最多 200 个字符，公告最多 300 个字符。屏蔽词会换成 `**`。
 
-封面先走上传接口 `scene=ROOM_COVER`。机审通过即可展示原图，人工结论优先。未通过时 `coverUrl` 返回后台默认封面，未配置时为空，客户端使用本地占位图。审核通过不推送，刷新时以接口返回值为准。背景从图库接口选 `objectKey`。未选时 `backgroundUrl` 为空。
+封面先走上传接口 `scene=ROOM_COVER`。机审通过即可展示原图，人工结论优先。未通过时 `coverUrl` 返回后台默认封面，未配置时为空，客户端使用本地占位图。审核导致当前封面展示变化时，房内会收到 `ROOM_INFO_CHANGED`。背景从图库接口选 `objectKey`。未选时 `backgroundUrl` 为空。
 
 创建成功仅返回房间号，读取 `data.roomNo`，保留前导零。封面、背景等展示字段以查询结果为准。
 
@@ -68,6 +69,9 @@ POST /app/room/detail/0123456
   "roomNo": "0123456",
   "ownerUserId": "37261948",
   "roomName": "Night Talk",
+  "announcement": "Welcome",
+  "coverKey": "room-cover/20261214/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg",
+  "backgroundKey": "admin/night.jpg",
   "coverUrl": null,
   "backgroundUrl": "https://cdn.example/admin/night.jpg",
   "introduction": "late night",
@@ -80,6 +84,7 @@ POST /app/room/detail/0123456
 ```
 
 - `accessType` 为 `OPEN` 或 `PASSWORD`。密码房仅在进房时校验密码，详情不返回密码。
+- 房主和管理员可获取编辑用的原始 `coverKey`，其他人仅在审核通过时获取。未选背景时 `backgroundKey` 为空。详见[房间管理](room-management.md)。
 - 封面未过审时使用默认封面。封面或背景地址为空时使用客户端占位图。
 - `seatCount` 为麦位数，`seatMode` 为 `FREE` 或 `QUEUE`，`queueMode` 为 `AUTO` 或 `MANUAL`。
 - 房间号格式错误返回 `40000`，房间不存在或已解散返回 `40400`。

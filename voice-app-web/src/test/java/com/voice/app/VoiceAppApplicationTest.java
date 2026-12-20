@@ -8,12 +8,10 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.context.annotation.Import;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.scheduling.annotation.EnableScheduling;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -41,15 +39,31 @@ class VoiceAppApplicationTest {
         var imports = VoiceAppApplication.class.getAnnotation(Import.class);
         assertTrue(Arrays.asList(imports.value()).contains(MediaReviewRetryScheduler.class));
         assertFalse(AnnotatedElementUtils.hasAnnotation(MediaReviewRetryScheduler.class, Component.class));
-        var scheduled = MediaReviewRetryScheduler.class.getMethod("retry").getAnnotation(Scheduled.class);
-        assertEquals("PT15S", scheduled.fixedDelayString());
-        // 使用入口实际导入的类验证依赖注入，不启动真实调度线程。
+        assertNotNull(MediaReviewRetryScheduler.class.getMethod("start")
+                .getAnnotation(org.springframework.context.event.EventListener.class));
+        var componentsList = Arrays.asList(imports.value());
+        for (Class<?> task : java.util.List.of(com.voice.user.manager.UserRelationRecalcScheduler.class,
+                com.voice.user.im.ImRegisterScheduler.class, com.voice.user.manager.CountryDatabaseUpdater.class)) {
+            assertTrue(componentsList.contains(task));
+            assertFalse(org.springframework.core.annotation.AnnotatedElementUtils.hasAnnotation(
+                    task, org.springframework.stereotype.Component.class));
+        }
         try (var context = new AnnotationConfigApplicationContext()) {
             MediaReviewService reviews = mock(MediaReviewService.class);
             context.registerBean(MediaReviewService.class, () -> reviews);
             context.register(MediaReviewRetryScheduler.class);
+            // 与正式入口一样启用 Spring 的计时器装配，只捕获投递，不启动真实业务任务。
+            context.register(org.springframework.scheduling.annotation.SchedulingConfiguration.class,
+                    org.springframework.boot.autoconfigure.task.TaskSchedulingAutoConfiguration.class);
+            var jobs = mock(com.voice.user.manager.FixedDelayJobs.class);
+            context.registerBean(com.voice.user.manager.FixedDelayJobs.class, () -> jobs);
             context.refresh();
-            context.getBean(MediaReviewRetryScheduler.class).retry();
+            assertNotNull(context.getBean(org.springframework.scheduling.TaskScheduler.class));
+            context.getBean(MediaReviewRetryScheduler.class).start();
+            var job = org.mockito.ArgumentCaptor.forClass(Runnable.class);
+            verify(jobs).repeat(org.mockito.ArgumentMatchers.eq("media-review"),
+                    org.mockito.ArgumentMatchers.eq(java.time.Duration.ofSeconds(15)), job.capture());
+            job.getValue().run();
             verify(reviews).retryDue();
         }
     }

@@ -46,9 +46,10 @@ class MomentControllerTest {
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();
         var viewer = new UserAccountDO();
         viewer.setUserId("01234567");
+        viewer.setStatus("INCOMPLETE");
         LoginContext.set(viewer);
         try {
-            mvc.perform(get("/moments/following").param("size", "10").param("viewerUserId", "99999999"))
+            mvc.perform(get("/moments/following").param("size", "10").param("viewerUserId", "99999999").param("viewerStatus", "NORMAL"))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.data.items").isEmpty());
             mvc.perform(post("/moments/friends").contentType(MediaType.APPLICATION_JSON)
                             .content("{\"cursor\":\"friends-page\",\"size\":15}"))
@@ -56,10 +57,12 @@ class MomentControllerTest {
             var query = ArgumentCaptor.forClass(MomentQuery.class);
             verify(service).following(query.capture());
             assertEquals("01234567", query.getValue().getViewerUserId());
+            assertEquals("INCOMPLETE", query.getValue().getViewerStatus());
             assertNull(query.getValue().getCursor());
             assertEquals(10, query.getValue().getSize());
             verify(service).friends(query.capture());
             assertEquals("01234567", query.getValue().getViewerUserId());
+            assertEquals("INCOMPLETE", query.getValue().getViewerStatus());
             assertEquals("friends-page", query.getValue().getCursor());
             assertEquals(15, query.getValue().getSize());
         } finally {

@@ -1,5 +1,17 @@
 package com.voice.app.module.room.controller;
 
+import com.voice.room.model.view.RoomBlacklistView;
+import com.voice.room.service.RoomBlacklistService;
+import com.voice.app.module.room.facade.RoomBlacklistFacade;
+import com.voice.room.service.RoomSeatSettingService;
+import com.voice.app.module.room.facade.RoomSeatSettingFacade;
+import com.voice.room.model.command.RoomInfoCommand;
+import com.voice.room.service.RoomInfoService;
+import com.voice.room.enums.RoomRole;
+import com.voice.room.model.command.RoomSessionCommand;
+import com.voice.app.context.RoomContext;
+import com.voice.app.module.room.facade.RoomSessionFacade;
+import com.voice.app.module.room.facade.RoomInfoFacade;
 import com.voice.app.context.LoginContext;
 import com.voice.app.module.room.RoomSessionInterceptor;
 import com.voice.app.module.room.facade.RoomBackgroundFacade;
@@ -55,6 +67,105 @@ class RoomCardControllerTest {
                 .addInterceptors(new RoomSessionInterceptor()).build();
     }
 
+    /** 测试之间清理请求用户。 */
+    @org.junit.jupiter.api.AfterEach
+    void clearViewer() {
+        LoginContext.clear();
+    }
+
+    /** 管理员可以整表提交资料，普通成员和缺少封面的请求不能写入。 */
+    @Test
+    void updateRequiresManagerAndCover() throws Exception {
+        var service = mock(RoomInfoService.class);
+        var sessions = mock(RoomSessionFacade.class);
+        var interceptor = new RoomSessionInterceptor();
+        ReflectionTestUtils.setField(interceptor, "sessions", sessions);
+        var facade = new RoomInfoFacade();
+        ReflectionTestUtils.setField(facade, "service", service);
+        var controller = new RoomInfoController();
+        ReflectionTestUtils.setField(controller, "facade", facade);
+        var client = MockMvcBuilders.standaloneSetup(controller).addInterceptors(interceptor)
+                .setControllerAdvice(new com.voice.infrastructure.web.GlobalExceptionHandler()).build();
+        var actor = new RoomSessionCommand("0123456", "12345678", "login", "sid", "REGULAR", "NORMAL");
+        when(sessions.requireSession("sid")).thenReturn(new RoomContext(actor, RoomRole.ADMIN),
+                new RoomContext(actor, RoomRole.ADMIN), new RoomContext(actor, RoomRole.MEMBER));
+        String url = "/room/info/update";
+        String body = """
+                {"roomNo":"0123456","roomName":"Room","coverKey":"cover","announcement":"hello"}
+                """;
+        client.perform(post(url).header("X-Room-Session-Id", "sid").contentType(MediaType.APPLICATION_JSON)
+                .content(body)).andExpect(status().isOk()).andExpect(jsonPath("$.data").doesNotExist());
+        client.perform(post(url).header("X-Room-Session-Id", "sid").contentType(MediaType.APPLICATION_JSON)
+                .content(body.replace("coverKey", "other"))).andExpect(status().isBadRequest());
+        client.perform(post(url).header("X-Room-Session-Id", "sid").contentType(MediaType.APPLICATION_JSON)
+                .content(body)).andExpect(status().isForbidden());
+        var input = ArgumentCaptor.forClass(RoomInfoCommand.class);
+        verify(service).update(org.mockito.ArgumentMatchers.eq(actor), input.capture());
+        assertEquals("hello", input.getValue().getAnnouncement());
+        assertEquals("cover", input.getValue().getCoverKey());
+        assertNull(input.getValue().getIntroduction());
+    }
+
+    /** 数字校验发生在转换阶段，整数枚举以外的值由 Core 校验。 */
+    @Test
+    void rejectsFractionalSeatCountBeforeDispatch() throws Exception {
+        var service = mock(RoomSeatSettingService.class);
+        var facade = new RoomSeatSettingFacade();
+        ReflectionTestUtils.setField(facade, "service", service);
+        var controller = new RoomSeatSettingController();
+        ReflectionTestUtils.setField(controller, "facade", facade);
+        var actor = new RoomSessionCommand("0123456", "12345678", "login", "sid", "REGULAR", "NORMAL");
+        var client = managed(controller, actor);
+        String path = "/room/seat/count/update";
+        for (String number : List.of("6.9", "12.01", "24.01", "2.99", "null", "\"6\"")) {
+            client.perform(post(path).header("X-Room-Session-Id", "sid").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"roomNo\":\"0123456\",\"seatCount\":" + number + "}"))
+                    .andExpect(status().isBadRequest());
+        }
+        org.mockito.Mockito.verifyNoInteractions(service);
+        client.perform(post(path).header("X-Room-Session-Id", "sid").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"roomNo\":\"0123456\",\"seatCount\":6}")).andExpect(status().isOk());
+        verify(service).updateSeatCount(actor, 6);
+    }
+
+    /** 黑名单只返回目标资料与操作人编号，客户端指定的其他房间不能用于查询。 */
+    @Test
+    void blacklistUsesConfirmedRoomAndPublicProfile() throws Exception {
+        var service = mock(RoomBlacklistService.class);
+        var facade = new RoomBlacklistFacade();
+        var storage = mock(MediaStorageService.class);
+        when(storage.publicUrl("avatar")).thenReturn("https://cdn.example/avatar");
+        ReflectionTestUtils.setField(facade, "service", service);
+        ReflectionTestUtils.setField(facade, "storage", storage);
+        var controller = new RoomBlacklistController();
+        ReflectionTestUtils.setField(controller, "facade", facade);
+        var actor = new RoomSessionCommand("0123456", "12345678", "login", "sid", "REGULAR", "NORMAL");
+        var client = managed(controller, actor);
+        var user = new RoomBlacklistView("87654321", "Luna", "avatar", actor.userId(), null);
+        when(service.list(actor, null, null)).thenReturn(new PageResult<>(List.of(user), "next"));
+        String path = "/room/blacklist/list";
+        client.perform(post(path).header("X-Room-Session-Id", "sid").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"roomNo\":\"0123456\"}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].operatorUserId").value(actor.userId()))
+                .andExpect(jsonPath("$.data.items[0].avatarUrl").value("https://cdn.example/avatar"))
+                .andExpect(jsonPath("$.data.items[0].operatorName").doesNotExist())
+                .andExpect(jsonPath("$.data.nextCursor").value("next"));
+        client.perform(post(path).header("X-Room-Session-Id", "sid").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"roomNo\":\"1123456\"}")).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(40313));
+        verify(service).list(actor, null, null);
+    }
+
+    /** 通过真实拦截器绑定已确认在房的管理会话。 */
+    private static MockMvc managed(Object controller, RoomSessionCommand actor) {
+        var sessions = mock(RoomSessionFacade.class);
+        var interceptor = new RoomSessionInterceptor();
+        ReflectionTestUtils.setField(interceptor, "sessions", sessions);
+        when(sessions.requireSession("sid")).thenReturn(new RoomContext(actor, RoomRole.ADMIN));
+        return MockMvcBuilders.standaloneSetup(controller).addInterceptors(interceptor)
+                .setControllerAdvice(new com.voice.infrastructure.web.GlobalExceptionHandler()).build();
+    }
+
     /** 房外可按字符串房间号查询详情，密码房不返回任何密码字段。 */
     @Test
     void detailReturnsPublicInformation() throws Exception {
@@ -68,7 +179,13 @@ class RoomCardControllerTest {
         room.setQueueMode("AUTO");
         room.setCoverKey("admin/default.png");
         room.setBackgroundKey("admin/night.png");
-        when(service.detail("0123456")).thenReturn(room);
+        room.setAnnouncement("公告");
+        room.setModified(java.time.LocalDateTime.of(2026, 12, 18, 9, 30));
+        room.setDetailCoverKey("room/original.png");
+        var viewer = new UserAccountDO();
+        viewer.setUserId("12345678");
+        LoginContext.set(viewer);
+        when(service.detail("0123456", "12345678")).thenReturn(room);
         var client = mvc(service);
         client.perform(post("/room/detail/0123456"))
                 .andExpect(status().isOk())
@@ -79,6 +196,10 @@ class RoomCardControllerTest {
                 .andExpect(jsonPath("$.data.seatMode").value("QUEUE"))
                 .andExpect(jsonPath("$.data.queueMode").value("AUTO"))
                 .andExpect(jsonPath("$.data.coverUrl").value("https://cdn.example/admin/default.png"))
+                .andExpect(jsonPath("$.data.coverKey").value("room/original.png"))
+                .andExpect(jsonPath("$.data.modified").doesNotExist())
+                .andExpect(jsonPath("$.data.announcement").value("公告"))
+                .andExpect(jsonPath("$.data.backgroundKey").value("admin/night.png"))
                 .andExpect(jsonPath("$.data.backgroundUrl").value("https://cdn.example/admin/night.png"))
                 .andExpect(jsonPath("$.data.password").doesNotExist())
                 .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
@@ -88,7 +209,7 @@ class RoomCardControllerTest {
         client.perform(post("/room/detail/123456x"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(40000));
-        verify(service).detail("0123456");
+        verify(service).detail("0123456", "12345678");
         org.mockito.Mockito.verifyNoMoreInteractions(service);
     }
 

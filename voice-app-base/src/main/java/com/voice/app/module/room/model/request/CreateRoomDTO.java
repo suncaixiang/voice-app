@@ -29,4 +29,6 @@ public class CreateRoomDTO extends AbstractObject {
     /** 简介。 */
     @Schema(description = "简介。可空，去掉首尾空格后最多 200 个字符，屏蔽词会换成 **")
     private String introduction;
+    /** 房间公告，可空，最多三百字符。 */
+    private String announcement;
 }

@@ -1,5 +1,7 @@
 package com.voice.app.module.room.assembler;
 
+import com.voice.room.model.view.RoomBlacklistView;
+import com.voice.app.module.room.model.response.RoomBlacklistVO;
 import com.voice.app.module.room.model.response.RoomBackgroundVO;
 import com.voice.app.module.room.model.response.RoomCardVO;
 import com.voice.app.module.room.model.response.RoomFollowerListVO;
@@ -28,6 +30,13 @@ public final class RoomAssembler {
     private RoomAssembler() {
     }
 
+    /** 黑名单只展示目标用户资料和操作人编号。 */
+    public static PageResult<RoomBlacklistVO> blacklist(PageResult<RoomBlacklistView> page, Function<String, String> url) {
+        var items = page.items().stream().map(row -> new RoomBlacklistVO(row.userId(), row.nickname(),
+                url.apply(row.avatarKey()), row.operatorUserId(), row.created())).toList();
+        return new PageResult<>(items, page.nextCursor());
+    }
+
     /** 创建成功只返回房间号，保留前导零。 */
     public static RoomVO room(RoomView view) {
         return new RoomVO(view.getRoomNo());
@@ -35,12 +44,15 @@ public final class RoomAssembler {
 
     /** 仅映射允许房外查看的基础字段，图片对象键转换为公开地址。 */
     public static RoomDetailVO detail(RoomView view, Function<String, String> publicUrl) {
-        // 内部主键、解散状态和时间不给详情接口。封面和背景只给公开地址。
+        // 内部主键、解散状态和时间不给详情接口。展示地址和编辑用对象键分开映射。
         return new RoomDetailVO(
                 view.getRoomNo(),
                 view.getOwnerUserId(),
                 view.getRoomName(),
                 publicUrl.apply(view.getCoverKey()),
+                view.getDetailCoverKey(),
+                view.getBackgroundKey(),
+                view.getAnnouncement(),
                 publicUrl.apply(view.getBackgroundKey()),
                 view.getIntroduction(),
                 view.getCountryCode(),

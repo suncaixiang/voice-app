@@ -15,7 +15,6 @@ import com.voice.common.error.ErrorCode;
 import com.voice.infrastructure.media.MediaStorageService;
 import com.voice.room.service.RoomService;
 import com.voice.user.bo.LoginResultBO;
-import com.voice.user.bo.ProfileResultBO;
 import com.voice.user.dataobject.UserAccountDO;
 import com.voice.user.dto.ClientStamp;
 import com.voice.user.enums.ProfileOutcome;
@@ -94,31 +93,28 @@ public class AuthFacade {
      * 完善资料，保留原有年龄和注册名额错误码。
      */
     public void complete(CompleteProfileDTO request) {
-        ProfileResultBO result = accounts.complete(LoginContext.require(), profile(request));
+        ProfileOutcome result = accounts.complete(LoginContext.requireUserId(), profile(request));
         // Core 用结果码表示拒绝。这里改成对应业务错误，避免客户端把账号当成已完善。
-        if (result.outcome() == ProfileOutcome.UNDERAGE) {
+        if (result == ProfileOutcome.UNDERAGE) {
             throw new BizException(ErrorCode.UNDERAGE);
         }
-        if (result.outcome() == ProfileOutcome.DEVICE_LIMIT) {
+        if (result == ProfileOutcome.DEVICE_LIMIT) {
             throw new BizException(ErrorCode.DEVICE_LIMIT);
         }
-        if (result.outcome() == ProfileOutcome.IP_LIMIT) {
+        if (result == ProfileOutcome.IP_LIMIT) {
             throw new BizException(ErrorCode.IP_LIMIT);
         }
     }
 
     /** 修改资料并同步房间国家，写事务提交后直接返回。 */
     public void update(CompleteProfileDTO request) {
-        UserAccountDO account = LoginContext.require();
+        String userId = LoginContext.requireUserId();
         CompleteProfileCommand changes = profile(request);
         transactions.executeWithoutResult(tx -> {
-            // 更新会修改当前账号对象，必须先保留原国家，才能判断是否需要同步。
-            String previous = account.getCountryCode();
-            UserAccountDO saved = accounts.updateProfile(account, changes);
-            String next = saved.getCountryCode();
-            // 国家同步失败时一并回滚资料，空国家不覆盖已有房间。
-            if (next != null && !next.isBlank() && !next.equals(previous)) {
-                rooms.syncOwnerCountry(saved.getUserId(), next);
+            // 使用服务端持锁时得到的国家变化，避免用登录时的旧值判断。
+            String country = accounts.updateProfile(userId, changes);
+            if (country != null) {
+                rooms.syncOwnerCountry(userId, country);
             }
         });
     }

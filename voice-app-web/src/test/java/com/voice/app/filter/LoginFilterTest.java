@@ -1,9 +1,14 @@
 package com.voice.app.filter;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.voice.app.context.LoginContext;
 import com.voice.common.error.BizException;
 import com.voice.common.error.ErrorCode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.voice.user.manager.LoginSessions;
+import com.voice.user.model.LoginAccount;
+import com.voice.user.service.AccountService;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -12,6 +17,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,15 +31,14 @@ class LoginFilterTest {
     @Test
     void feedbackSupportsOptionalLogin() {
         for (String path : List.of("/feedback/issue-types", "/feedback/submit-anonymous", "/media/images/upload-anonymous")) {
-            assertTrue(LoginFilter.open(path, "POST"));
-            assertTrue(LoginFilter.optionalLogin(path));
-            assertFalse(LoginFilter.open(path, "GET"));
+            assertEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify(path, "POST"));
+            assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify(path, "GET"));
         }
-        assertFalse(LoginFilter.open("/media/images/upload", "POST"));
-        assertFalse(LoginFilter.optionalLogin("/media/images/upload"));
-        assertFalse(LoginFilter.open("/feedback/submit", "POST"));
-        assertFalse(LoginFilter.optionalLogin("/feedback/submit"));
-        assertFalse(LoginFilter.open("/feedback/list", "POST"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/media/images/upload", "POST"));
+        assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/media/images/upload", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/feedback/submit", "POST"));
+        assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/feedback/submit", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/feedback/list", "POST"));
     }
 
     /** 即使路径允许匿名，也不能将带错误凭证的请求降级成登录问题反馈。 */
@@ -92,67 +97,67 @@ class LoginFilterTest {
     @Test
     void roomMembershipAlwaysRequiresLogin() {
         for (String path : List.of("join", "join/confirm", "leave", "members", "admins", "dissolve", "admin/add", "admin/remove")) {
-            assertFalse(LoginFilter.open("/room/" + path, "POST"));
+            assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/room/" + path, "POST"));
         }
-        assertFalse(LoginFilter.open("/room/current", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/room/current", "GET"));
     }
 
     @Test
     void loginRefreshAndDocsStayOpen() {
-        assertTrue(LoginFilter.open("/auth/login"));
-        assertTrue(LoginFilter.open("/auth/login", "POST"));
-        assertTrue(LoginFilter.open("/auth/refresh"));
-        assertTrue(LoginFilter.open("/health"));
-        assertTrue(LoginFilter.open("/banners"));
-        assertTrue(LoginFilter.open("/moments/square"));
-        assertTrue(LoginFilter.open("/moments/12/comments"));
-        assertTrue(LoginFilter.open("/moments/12/comments", "GET"));
-        assertFalse(LoginFilter.open("/moments/12/comments", "POST"));
-        assertFalse(LoginFilter.open("/moments/12/comments/create", "POST"));
-        assertTrue(LoginFilter.open("/user/account/37261948"));
-        assertTrue(LoginFilter.open("/user/account/37261948", "GET"));
-        assertFalse(LoginFilter.open("/user/account/37261948", "POST"));
-        assertTrue(LoginFilter.open("/doc.html"));
-        assertFalse(LoginFilter.open("/auth/account"));
+        assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/auth/login", "GET"));
+        assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/auth/login", "POST"));
+        assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/auth/refresh", "GET"));
+        assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/health", "GET"));
+        assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/banners", "GET"));
+        assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/square", "GET"));
+        assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/12/comments", "GET"));
+        assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/12/comments", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/12/comments", "POST"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/12/comments/create", "POST"));
+        assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/account/37261948", "GET"));
+        assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/account/37261948", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/account/37261948", "POST"));
+        assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/doc.html", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/auth/account", "GET"));
         // 全站在线名单必须认证，不能继承别人主页的可选登录规则。
-        assertFalse(LoginFilter.open("/user/online", "POST"));
-        assertFalse(LoginFilter.optionalLogin("/user/online"));
-        assertFalse(LoginFilter.open("/user/follow", "POST"));
-        assertFalse(LoginFilter.open("/user/unfollow", "POST"));
-        assertFalse(LoginFilter.open("/user/remove-follower", "POST"));
-        assertFalse(LoginFilter.open("/user/following"));
-        assertFalse(LoginFilter.open("/user/follower"));
-        assertFalse(LoginFilter.open("/user/friend"));
-        assertFalse(LoginFilter.open("/user/relation"));
-        assertFalse(LoginFilter.open("/red-dot/list"));
-        assertFalse(LoginFilter.open("/red-dot/read", "POST"));
-        assertFalse(LoginFilter.open("/im/credential"));
-        assertFalse(LoginFilter.open("/im/credential", "GET"));
-        assertFalse(LoginFilter.open("/im/profiles"));
-        assertFalse(LoginFilter.open("/im/profiles", "GET"));
-        assertFalse(LoginFilter.open("/room/create", "POST"));
-        assertFalse(LoginFilter.open("/room/list"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/online", "POST"));
+        assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/user/online", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/follow", "POST"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/unfollow", "POST"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/remove-follower", "POST"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/following", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/follower", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/friend", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/relation", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/red-dot/list", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/red-dot/read", "POST"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/im/credential", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/im/credential", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/im/profiles", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/im/profiles", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/room/create", "POST"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/room/list", "GET"));
         // 房外可查看卡片，仍必须携带登录凭证。
-        assertFalse(LoginFilter.open("/room/list", "POST"));
-        assertFalse(LoginFilter.open("/room/online", "POST"));
-        assertFalse(LoginFilter.optionalLogin("/room/online"));
-        assertFalse(LoginFilter.open("/room/following", "POST"));
-        assertFalse(LoginFilter.optionalLogin("/im/credential"));
-        assertFalse(LoginFilter.optionalLogin("/im/profiles"));
-        assertFalse(LoginFilter.open("/moments/following"));
-        assertFalse(LoginFilter.open("/moments/friends", "POST"));
-        assertFalse(LoginFilter.optionalLogin("/moments/friends"));
-        assertFalse(LoginFilter.open("/moments/1"));
-        assertFalse(LoginFilter.open("/moments/comments/1/delete"));
-        assertTrue(LoginFilter.optionalLogin("/moments/square"));
-        assertTrue(LoginFilter.optionalLogin("/moments/12/comments"));
-        assertFalse(LoginFilter.optionalLogin("/moments/12/comments/create"));
-        assertTrue(LoginFilter.optionalLogin("/user/account/37261948"));
-        assertFalse(LoginFilter.optionalLogin("/banners"));
-        assertFalse(LoginFilter.userAccount("/user/account"));
-        assertFalse(LoginFilter.userAccount("/user/account/37261948/extra"));
-        assertFalse(LoginFilter.momentComments("/moments/comments"));
-        assertFalse(LoginFilter.momentComments("/moments/1/comments/extra"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/room/list", "POST"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/room/online", "POST"));
+        assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/room/online", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/room/following", "POST"));
+        assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/im/credential", "GET"));
+        assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/im/profiles", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/following", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/friends", "POST"));
+        assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/moments/friends", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/1", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/comments/1/delete", "GET"));
+        assertEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/moments/square", "GET"));
+        assertEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/moments/12/comments", "GET"));
+        assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/moments/12/comments/create", "GET"));
+        assertEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/user/account/37261948", "GET"));
+        assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/banners", "GET"));
+        assertFalse(LoginRequestPolicy.userAccount("/user/account"));
+        assertFalse(LoginRequestPolicy.userAccount("/user/account/37261948/extra"));
+        assertFalse(LoginRequestPolicy.momentComments("/moments/comments"));
+        assertFalse(LoginRequestPolicy.momentComments("/moments/1/comments/extra"));
     }
 
     @Test
@@ -171,9 +176,73 @@ class LoginFilterTest {
 
     @Test
     void heartbeatPathsDoNotRenew() {
-        assertTrue(LoginFilter.renews("/auth/account", List.of()));
-        assertFalse(LoginFilter.renews("/auth/refresh", List.of()));
-        assertFalse(LoginFilter.renews("/room/heartbeat", List.of("/room/heartbeat")));
-        assertFalse(LoginFilter.renews("/poll/status", List.of("/poll/*")));
+        assertTrue(LoginRequestPolicy.renews("/auth/account", List.of()));
+        assertFalse(LoginRequestPolicy.renews("/auth/refresh", List.of()));
+        assertFalse(LoginRequestPolicy.renews("/room/heartbeat", List.of("/room/heartbeat")));
+        assertFalse(LoginRequestPolicy.renews("/poll/status", List.of("/poll/*")));
+    }
+
+    /** 登录过滤器只查本次认证投影，保留本人和 IM 使用的字段并在请求后清空。 */
+    @Test
+    void bindsProjectedAccountToCurrentRequest() throws Exception {
+        var filter = new LoginFilter();
+        var sessions = Mockito.mock(LoginSessions.class);
+        var accounts = Mockito.mock(AccountService.class);
+        var account = new LoginAccount();
+        account.setId(12L);
+        account.setUserId("00001111");
+        account.setStatus("NORMAL");
+        account.setAccountType("REGULAR");
+        account.setAvatarKey("published");
+        account.setCountryCode("AE");
+        Mockito.when(sessions.authenticateSession(Mockito.anyString(), Mockito.anyBoolean()))
+                .thenReturn(new LoginSessions.AuthenticatedSession(account.getUserId(), "login"));
+        Mockito.when(accounts.loginAccount(account.getUserId())).thenReturn(account);
+        ReflectionTestUtils.setField(filter, "loginSessions", sessions);
+        ReflectionTestUtils.setField(filter, "accounts", accounts);
+        ReflectionTestUtils.setField(filter, "properties", new com.voice.infrastructure.config.VoiceProperties());
+        var request = new MockHttpServletRequest("GET", "/auth/account");
+        ReflectionTestUtils.setField(filter, "json", new ObjectMapper());
+        String token = com.voice.common.security.TokenCodec.newToken(new java.security.SecureRandom());
+        request.addHeader("Authorization", "Bearer " + token);
+        var response = new MockHttpServletResponse();
+        filter.doFilter(request, response, (input, output) -> {
+            response.setStatus(204);
+            var current = LoginContext.require();
+            assertEquals(12L, current.getId());
+            assertEquals("published", current.getAvatarKey());
+            assertEquals("AE", current.getCountryCode());
+            assertEquals("login", LoginContext.requireSessionId());
+            org.junit.jupiter.api.Assertions.assertNull(current.getRegisterIp());
+        });
+        assertEquals(204, response.getStatus());
+        Mockito.verify(accounts).loginAccount("00001111");
+        Mockito.verifyNoMoreInteractions(accounts);
+        org.junit.jupiter.api.Assertions.assertNull(LoginContext.current());
+        // 同一线程接着处理可匿名的反馈，不能沿用上一位用户的登录身份。
+        var anonymous = new MockHttpServletRequest("POST", "/feedback/submit-anonymous");
+        var next = new MockHttpServletResponse();
+        filter.doFilter(anonymous, next, (input, output) -> {
+            org.junit.jupiter.api.Assertions.assertNull(LoginContext.current());
+            next.setStatus(204);
+        });
+        assertEquals(204, next.getStatus());
+        Mockito.verifyNoMoreInteractions(accounts);
+    }
+
+    /** 同一路径切换读写方法时，不沿用上一次请求的登录要求。 */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "POST,/feedback/submit-anonymous,OPTIONAL",
+            "GET,/feedback/submit-anonymous,REQUIRED",
+            "GET,/moments/12/comments,OPTIONAL",
+            "POST,/moments/12/comments,REQUIRED",
+            "POST,/auth/refresh,PUBLIC",
+            "POST,/media/images/upload,REQUIRED"
+    })
+    void classifyWithContext(String method, String path, LoginRequestPolicy expected) {
+        var request = new org.springframework.mock.web.MockHttpServletRequest(method, "/app" + path + "/");
+        request.setContextPath("/app");
+        assertEquals(expected, LoginRequestPolicy.classify(LoginRequestPolicy.path(request), method));
     }
 }

@@ -21,6 +21,12 @@ public record RoomDetailVO(
         /** 已过审封面地址。 */
         @Schema(description = "封面地址，未过审时返回后台默认封面。空时使用客户端默认图")
         String coverUrl,
+        /** 有权查看的封面对象键，编辑时原样回传。 */
+        String coverKey,
+        /** 已选择的背景图对象键。 */
+        String backgroundKey,
+        /** 房间公告。 */
+        String announcement,
         /** 背景图地址。 */
         @Schema(description = "背景图地址。空表示使用客户端默认图")
         String backgroundUrl,

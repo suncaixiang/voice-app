@@ -123,7 +123,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 `avatarUrl` 为空时用客户端默认头像。`joinedAt` 是 UTC+3。`roomRole` 取 `OWNER`、`ADMIN`、`MEMBER` 或 `GUEST`。
 
-成员列表游标绑定本次名单版本。收到 `40905` 时丢弃已合并的旧页，从不带游标的第一页重新拉取。切房后丢弃旧房间未完成的列表响应。文中的时长与管理员人数为服务端默认值，RTC 续签以接口返回的有效期为准。
+成员列表游标只绑定成员和角色变更，资料或麦位更新不会导致翻页失效。响应中的 `version` 仍用于 WS 事件排序，游标请原样传回。收到 `40905` 时丢弃已合并的旧页，从不带游标的第一页重新拉取。切房后丢弃旧房间未完成的列表响应。文中的时长与管理员人数为服务端默认值，RTC 续签以接口返回的有效期为准。
 
 ## 管理员
 
@@ -150,7 +150,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 ## 长连接
 
-房间广播使用顶层 `eventType`。`ROOM_MEMBER_JOINED`、`ROOM_MEMBER_LEFT`、`ROOM_ADMIN_ADDED`、`ROOM_ADMIN_REMOVED` 按 `roomNo` 过滤、按数字 `version` 去重。离开事件没有 `data.roomRole`。重连或版本跳跃时重新核对当前房间及名单。
+房间广播使用顶层 `eventType`。`ROOM_MEMBER_JOINED`、`ROOM_MEMBER_LEFT`、`ROOM_ADMIN_ADDED`、`ROOM_ADMIN_REMOVED` 按 `roomNo` 过滤、按数字 `version` 去重。离开事件没有 `data.roomRole`。重连、版本跳跃或收到 `ROOM_SYNC_REQUIRED` 时重新核对当前房间、详情及名单。
 
 收到当前房间的 `ROOM_DISSOLVED` 后立即退出 RTC，清除会话及本地名单。该事件的 `data.onlineCount` 为 0，`data.userId` 为空字符串，不含 `roomRole`。完整报文和恢复顺序见[长连接协议](../../../voice-websocket/docs/ws-presence-client.md)。
 
@@ -174,3 +174,5 @@ APP 本机：`http://127.0.0.1:8080/app`
 | 40905 | 409 | 名单变化，重新获取第一页 |
 | 50303 | 503 | 依赖服务暂不可用，稍后重试 |
 | 50304 | 503 | 房间状态服务暂不可用，保留原进房请求编号重试 |
+
+房间黑名单拒绝进房时返回 `40315`。拉黑退房和房间资料变更通知见[房间管理](room-management.md)。

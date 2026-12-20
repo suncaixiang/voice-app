@@ -82,7 +82,9 @@ public class MomentFacade {
      * 已发布动态或本人上传中的动态详情。
      */
     public MomentVO get(long id) {
-        return convert(List.of(moments.get(id, LoginContext.currentUserId()))).get(0);
+        var viewer = LoginContext.current();
+        return convert(List.of(moments.get(id, viewer == null ? null : viewer.getUserId(),
+                viewer == null ? null : viewer.getStatus()))).get(0);
     }
 
     /**
@@ -147,7 +149,10 @@ public class MomentFacade {
         MomentQuery condition = query == null ? new MomentQuery() : query.clone(MomentQuery.class);
         // 作者筛选由个人主页单独传入，查看人只取登录上下文。
         condition.setUserId(null);
-        condition.setViewerUserId(LoginContext.currentUserId());
+        var viewer = LoginContext.current();
+        // 只使用认证后的账号，客户端无法决定查看者身份或资格。
+        condition.setViewerUserId(viewer == null ? null : viewer.getUserId());
+        condition.setViewerStatus(viewer == null ? null : viewer.getStatus());
         return condition;
     }
 

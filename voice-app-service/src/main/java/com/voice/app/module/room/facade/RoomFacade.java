@@ -44,7 +44,6 @@ public class RoomFacade {
         // 保留内部空请求交由 Core 校验的约定，客户端不能指定房主或代建权限。
         CreateRoomCommand command = request == null ? new CreateRoomCommand() : request.clone(CreateRoomCommand.class);
         command.setOwnerUserId(LoginContext.requireUserId());
-        command.setAdminCreate(false);
         return RoomAssembler.room(rooms.create(command));
     }
 
@@ -54,7 +53,7 @@ public class RoomFacade {
         if (roomNo == null || !roomNo.matches("[0-9]{7}")) {
             throw new BizException(ErrorCode.BAD_REQUEST, "房间号必须为七位数字");
         }
-        return RoomAssembler.detail(rooms.detail(roomNo), storage::publicUrl);
+        return RoomAssembler.detail(rooms.detail(roomNo, LoginContext.requireUserId()), storage::publicUrl);
     }
 
     /**

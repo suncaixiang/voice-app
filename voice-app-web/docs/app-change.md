@@ -1,8 +1,12 @@
 # App 本次改动
 
+## 举报
+
+见[举报接入文档](report.md)。登录后查询原因、使用 `REPORT` 上传免审证据并提交举报。请同步接入系统回执的保存、去重和确认。
+
 ## 上传大小和并发
 
-`POST /app/media/images/upload` 和 `POST /app/media/images/upload-anonymous` 每次提交一个 `file`。头像、背景图、动态图片、房间封面与反馈附件均支持最大 **50 MiB（52,428,800 字节）**，整份 multipart 请求最多 52 MiB。仅反馈场景支持 MP4、MOV，入口和返回字段保持不变。
+`POST /app/media/images/upload` 和 `POST /app/media/images/upload-anonymous` 每次提交一个 `file`。头像、背景图、动态图片、房间封面、反馈附件与举报证据均支持最大 **50 MiB（52,428,800 字节）**，整份 multipart 请求最多 52 MiB。反馈与举报场景支持 MP4、MOV，入口和返回字段保持不变。
 
 - 文件超过限制时提示压缩或重新选择，服务端参数错误码为 `40000`。
 - 上传繁忙时返回 `40901`，保留待上传文件，稍后再试。响应没有返回对象键时不要提交该附件。

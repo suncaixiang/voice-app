@@ -80,6 +80,27 @@ class MediaControllerTest {
         verify(resources).upload(request);
     }
 
+    /** 匿名用户被拒绝，登录游客可以提交同一份举报视频。 */
+    @Test
+    void requiresLoginForReportEvidence() throws Exception {
+        var clip = new MockMultipartFile("file", "clip.mp4", "video/mp4", new byte[20]);
+        String url = "/media/images/upload?scene=REPORT";
+        mvc.perform(multipart(url).file(clip)).andExpect(status().isUnauthorized());
+        verifyNoInteractions(resources);
+        var user = new UserAccountDO();
+        user.setUserId("01234567");
+        user.setAccountType(AccountType.GUEST.name());
+        LoginContext.set(user);
+        var upload = new MediaUpload(ImageScene.REPORT, clip, 20);
+        var stored = new StoredObject();
+        stored.setObjectKey("report/20261222/" + "b".repeat(32) + ".mp4");
+        stored.setUrl("https://cdn.example.invalid/" + stored.getObjectKey());
+        when(resources.upload(upload)).thenReturn(stored);
+        mvc.perform(multipart(url).file(clip))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.url").value(stored.getUrl()))
+                .andExpect(jsonPath("$.data.objectKey").value(stored.getObjectKey()));
+    }
+
     /** 未登录附件通过独立入口上传，只登记登录问题场景。 */
     @Test
     void anonymousFeedbackUsesLoginFeedbackScene() throws Exception {

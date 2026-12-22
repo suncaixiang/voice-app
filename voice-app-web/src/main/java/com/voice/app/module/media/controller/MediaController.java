@@ -35,7 +35,7 @@ public class MediaController {
      * 按场景上传单个文件，附件总数在提交对应业务时校验。
      */
     @Operation(summary = "上传媒体资源", description = "需要登录。AVATAR、BACKGROUND、MOMENT、ROOM_COVER 仅支持图片。"
-            + "FEEDBACK 还支持 MP4、MOV。所有场景单文件最多 50 MiB，整请求最多 52 MiB，返回 objectKey 和 url。")
+            + "FEEDBACK、REPORT 还支持 MP4、MOV，举报证据免审。所有场景单文件最多 50 MiB，整请求最多 52 MiB，返回 objectKey 和 url。")
     @PostMapping("/images/upload")
     public ApiResponse<MediaObjectVO> uploadImage(@RequestParam("scene") String scene, @RequestPart("file") MultipartFile file) {
         return ApiResponse.ok(media.uploadImage(scene, file), RequestIds.current());

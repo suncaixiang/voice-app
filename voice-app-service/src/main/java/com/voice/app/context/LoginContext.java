@@ -3,6 +3,7 @@ package com.voice.app.context;
 import com.voice.common.error.BizException;
 import com.voice.common.error.ErrorCode;
 import com.voice.user.dataobject.UserAccountDO;
+import com.voice.user.enums.AccountType;
 
 /**
  * 当前请求已登录的账号。由登录过滤器写入，请求结束时清掉。
@@ -59,6 +60,16 @@ public final class LoginContext {
     /** 必须登录的业务统一使用已认证的用户号。 */
     public static String requireUserId() {
         return require().getUserId();
+    }
+
+    /** 获取已登录的正式账号，资料和业务资格由具体操作判断。 */
+    public static UserAccountDO requireRegular() {
+        UserAccountDO account = require();
+        // 游客同样可以处于 NORMAL 状态，按账号类型判断操作资格。
+        if (!AccountType.REGULAR.matches(account.getAccountType())) {
+            throw new BizException(ErrorCode.GUEST_RESTRICTED);
+        }
+        return account;
     }
 
     /** 公开查询允许匿名访问，不能虚构登录用户号。 */

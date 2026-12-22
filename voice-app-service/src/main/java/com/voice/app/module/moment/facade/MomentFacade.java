@@ -53,7 +53,7 @@ public class MomentFacade {
     }
 
     /**
-     * 广场。未登录也可以看，已赞为 false，followable 为 true。
+     * 广场。允许匿名查看，未登录时仅为正常正式账号作者展示关注入口。
      */
     public MomentListVO square(CursorParam query) {
         return convert(moments.square(listQuery(query)));

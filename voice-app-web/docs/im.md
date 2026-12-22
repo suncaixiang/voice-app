@@ -7,7 +7,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 下文路径已含 `/app`，不要再加一层。成功时 `code` 为 `0`，响应带 `requestId`。时间 UTC+3。
 
-三个 IM 接口都要登录。请求带 `Authorization: Bearer {accessToken}`，以及 `token-auth.md` 里的设备头。
+三个 IM 接口都要登录。`credential` 和 `chat-permission` 仅限正式账号。`profiles` 允许游客调用，也可以查到游客资料。详见[游客权限对接](guest-permissions.md)。请求带 `Authorization: Bearer {accessToken}`，以及 `token-auth.md` 里的设备头。
 
 ## 谁做什么
 
@@ -24,9 +24,11 @@ Chat Token 只给 SDK 登录。不要放进业务 `Authorization`。
 
 ```mermaid
 flowchart TD
-  login[业务登录成功] --> cred["GET /app/im/credential"]
+  login[业务登录成功] --> type{accountType}
+  type -->|GUEST| skip[退出旧 Chat 登录并跳过 IM 续期]
+  type -->|REGULAR| cred["GET /app/im/credential"]
   cred --> sdk["SDK 用 appId、imUserId、token 登录"]
-  tap[资料页点私聊] --> perm["GET /app/im/chat-permission?targetUserId="]
+  tap[正式账号点私聊] --> perm["GET /app/im/chat-permission?targetUserId="]
   perm -->|非 0| err[按错误码提示，不要建会话]
   perm -->|code 0| profiles["GET /app/im/profiles?userIds="]
   profiles --> open["SDK getConversation 对方 imUserId"]
@@ -35,7 +37,7 @@ flowchart TD
   sdkList --> profiles
 ```
 
-1. 业务登录成功后调 `GET /app/im/credential`，用返回的 `appId`、`imUserId`、`token` 初始化并登录 SDK。
+1. 业务登录成功后检查 `account.accountType`。游客退出旧 Chat 登录并停止 IM 续期，保留业务登录和 RTC。仅正式账号调 `GET /app/im/credential`，用返回的 `appId`、`imUserId`、`token` 初始化并登录 SDK。
 2. Token 将过期（看 `expireAt`）或 SDK 报 Token 失效时，再打同一接口，覆盖本地 Chat Token 后重新登录 SDK。
 3. 从资料页点私聊：先 `GET /app/im/chat-permission?targetUserId=`（对方 **8 位号**）。不要先调 SDK 建会话。
 4. `code` 为 `0` 后再 `GET /app/im/profiles?userIds=`，用返回的对方 `imUserId` 调 SDK `getConversation`。本地已有该 1v1 则进入，没有则 SDK 新建同一键。
@@ -66,7 +68,7 @@ flowchart TD
 
 `GET /app/im/credential`
 
-只签当前登录账号。未在声网注册时服务端会先注册再签发。续期打同一接口。响应带 `Cache-Control: no-store`，不要缓存到磁盘。
+只签当前登录的正式账号。游客请求返回 `40316`，不重试。未在声网注册时服务端会先注册再签发。续期打同一接口。响应带 `Cache-Control: no-store`，不要缓存到磁盘。
 
 ```json
 {
@@ -87,7 +89,7 @@ flowchart TD
 
 `GET /app/im/chat-permission?targetUserId=18392047`
 
-`targetUserId` 是对方 **8 位展示号**。双方都必须是 `NORMAL`。允许时服务端会保证双方已有声网账号。返回里**没有**昵称、头像、`imUserId`，那些走 `profiles`。
+`targetUserId` 是对方 **8 位展示号**。双方都必须是 `REGULAR` 且状态为 `NORMAL`。允许时服务端会保证双方已有声网账号。返回里**没有**昵称、头像、`imUserId`，那些走 `profiles`。
 
 ```json
 {
@@ -107,7 +109,8 @@ flowchart TD
 | 40400 | 404 | 对方不存在或已注销 | 当用户不存在 |
 | 40301 | 403 | 自己已封禁 | 停在封禁页 |
 | 40310 | 403 | 自己资料未完成 | 去完善资料 |
-| 40306 | 403 | 对方已封禁或资料未完成 | 提示对方不可用 |
+| 40316 | 403 | 自己是游客 | 引导使用正式账号，不重试 |
+| 40306 | 403 | 对方是游客、已封禁或资料未完成 | 提示对方不可用 |
 | 50302 | 503 | 即时通讯暂时不可用 | 提示稍后再试，不要建会话 |
 
 ### 聊天资料

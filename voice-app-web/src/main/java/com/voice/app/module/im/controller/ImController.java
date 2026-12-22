@@ -1,5 +1,6 @@
 package com.voice.app.module.im.controller;
 
+import com.voice.app.module.auth.RequireRegularAccount;
 import com.voice.app.module.im.facade.ImFacade;
 import com.voice.app.module.im.model.response.ImChatPermissionVO;
 import com.voice.app.module.im.model.response.ImCredentialVO;
@@ -34,7 +35,8 @@ public class ImController {
     /**
      * 给当前登录账号签发 Chat User Token。未注册时先兜底注册。
      */
-    @Operation(summary = "Chat 凭证", description = "需要登录。只签当前账号，不接受别人的 ID。"
+    @RequireRegularAccount
+    @Operation(summary = "Chat 凭证", description = "仅限正式账号，游客返回 40316。只签当前账号，不接受别人的 ID。"
             + "返回声网 App ID、username 和 User Token。续期打同一接口。"
             + "未配置声网或注册失败返回 50302。已封禁 40301。已注销 401。"
             + "不要把 Token 放进业务 Authorization。")
@@ -60,10 +62,11 @@ public class ImController {
     /**
      * 当前账号是否可以和对方开私聊。资料走 profiles。创建会话仍走 SDK。
      */
-    @Operation(summary = "私聊权限", description = "需要登录。targetUserId 是对方 8 位展示号。"
+    @RequireRegularAccount
+    @Operation(summary = "私聊权限", description = "仅限正式账号，游客返回 40316。targetUserId 是对方 8 位展示号。"
             + "允许时保证双方已注册声网 IM，返回 allowed=true。资料和 imUserId 走 GET /im/profiles。"
             + "缺参数、非法号或和自己聊 400。对方不存在或已注销 404。"
-            + "自己已封禁 40301。自己资料未完成 40310。对方已封禁或资料未完成 40306。"
+            + "自己已封禁 40301。自己资料未完成 40310。对方是游客、已封禁或资料未完成 40306。"
             + "声网未配置或注册失败 50302，此时不要建会话。")
     @GetMapping("/chat-permission")
     public ApiResponse<ImChatPermissionVO> chatPermission(

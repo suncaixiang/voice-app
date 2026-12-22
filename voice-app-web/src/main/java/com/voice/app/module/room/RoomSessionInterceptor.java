@@ -57,8 +57,10 @@ public class RoomSessionInterceptor implements AsyncHandlerInterceptor {
         }
         // 房间角色可能高于普通成员，禁止游客时还需独立核对账号类型。
         boolean guest = context.getRoomRole() == RoomRole.GUEST || AccountType.GUEST.matches(context.getOperator().accountType());
-        if ((!rule.allowGuest() && guest)
-                || (rule.roles().length > 0 && !Arrays.asList(rule.roles()).contains(context.getRoomRole()))) {
+        if (!rule.allowGuest() && guest) {
+            throw new BizException(ErrorCode.GUEST_RESTRICTED);
+        }
+        if (rule.roles().length > 0 && !Arrays.asList(rule.roles()).contains(context.getRoomRole())) {
             throw new BizException(ErrorCode.ROOM_PERMISSION_DENIED);
         }
     }

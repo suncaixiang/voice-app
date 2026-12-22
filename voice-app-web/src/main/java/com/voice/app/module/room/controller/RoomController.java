@@ -1,5 +1,6 @@
 package com.voice.app.module.room.controller;
 
+import com.voice.app.module.auth.RequireRegularAccount;
 import com.voice.app.module.room.RequireRoomSession;
 import com.voice.app.module.room.facade.RoomFacade;
 import com.voice.app.module.room.model.request.CreateRoomDTO;
@@ -38,7 +39,8 @@ public class RoomController {
     /**
      * 创建房间。一人一间，解散后也不能再创建。
      */
-    @Operation(summary = "创建房间", description = "需要登录。资料未完成返回 40310。已经创建过房间（含已解散）返回 40903。"
+    @RequireRegularAccount
+    @Operation(summary = "创建房间", description = "仅限正式账号，游客返回 40316。资料未完成返回 40310。已经创建过房间（含已解散）返回 40903。"
             + "封面必填，用上传接口 scene=ROOM_COVER 返回的 objectKey，成功仅返回 roomNo。"
             + "backgroundKey 从图库接口选取，可空。默认公开，麦位数、上麦方式和排麦模式由房间设置决定，国家沿用房主资料。")
     @PostMapping("/create")

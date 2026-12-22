@@ -56,9 +56,9 @@
 | `countryCode`、`countryFlagUrl` | 用户资料的国家二位代码及国旗地址。国家停用或缺图时隐藏国旗。 |
 | `followable` | 布尔值。`true` 显示关注按钮，`false` 隐藏。 |
 
-本列表不返回 `roomNo`、`relationStatus` 或 `online`。直接使用 `followable`，无需逐人请求关注关系。双方账号正常且我尚未关注对方时，`followable` 为 `true`，包括对方单向关注我的情况。已关注、已互关或任一方资料未完成时为 `false`。
+本列表不返回 `roomNo`、`relationStatus` 或 `online`。直接使用 `followable`，无需逐人请求关注关系。目标是游客时始终为 `false`。目标为正式账号、双方状态正常且我尚未关注对方时，`followable` 为 `true`，包括对方单向关注我的情况。已关注、已互关或任一方资料未完成时为 `false`。
 
-点击关注时调用 [`POST /app/user/follow`](relation.md#关注取关和移除粉丝)，传入该用户的 `userId`。成功后将对应卡片的 `followable` 更新为 `false`。关注人数、好友人数上限仍由关注接口校验。
+游客点击关注时[引导使用正式账号](guest-permissions.md)。正式账号点击关注时调用 [`POST /app/user/follow`](relation.md#关注取关和移除粉丝)，传入该用户的 `userId`。成功后将对应卡片的 `followable` 更新为 `false`。关注人数、好友人数上限仍由关注接口校验。
 
 ## 刷新和翻页
 

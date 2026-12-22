@@ -7,7 +7,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 下文路径已含 `/app`。成功时 `code` 为 `0`，响应带 `requestId`。时间 UTC+3。除标明可选登录外，请求带 `Authorization: Bearer {accessToken}`，并带 `token-auth.md` 里的设备头。
 
-互相关注即好友。名单只有本人能看。
+互相关注即好友。名单只有本人能看。关注、取关和移除粉丝仅限正式账号。游客点击时按[游客权限对接](guest-permissions.md)引导。
 
 ## 关系
 
@@ -91,6 +91,8 @@ APP 本机：`http://127.0.0.1:8080/app`
 ```json
 {
   "userId": "37261948",
+  "accountType": "REGULAR",
+  "status": "NORMAL",
   "nickname": "Nora",
   "online": true,
   "statistics": {
@@ -102,7 +104,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 }
 ```
 
-别人资料里的 `statistics` 只有三个数量。关注按钮：双方都是正常账号，且 `relationStatus` 为 `0` 或 `2`。也可以用 `GET /app/user/relation?userId=`，`data` 只有 `relationStatus`。对方封禁、注销、资料未完成，或自己资料未完成、已封禁，都不出关注按钮。
+别人资料里的 `statistics` 只有三个数量。对方 `accountType` 为 `GUEST` 时隐藏关注和私聊按钮。对方为正常正式账号且 `relationStatus` 为 `0` 或 `2` 时可以展示关注按钮。也可以用 `GET /app/user/relation?userId=`，`data` 只有 `relationStatus`。对方封禁、注销、资料未完成，或自己资料未完成、已封禁，都不出关注按钮。
 
 ## 动态
 
@@ -110,7 +112,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 广场、关注动态、好友动态、主页动态、详情，每条动态有 `followable`。动态上不带 `relationStatus`。
 
-`followable` 为 `true` 时展示关注按钮，`userId` 用作者的 8 位号，调 `POST /app/user/follow`。为 `false` 时不展示。自己的帖、已经关注、已经是好友、对方或自己不是正常账号，都是 `false`。广场不带 Token 且作者正常时为 `true`，点关注再走登录。
+`followable` 为 `true` 时展示关注按钮。作者是游客时始终为 `false`。未登录或游客浏览正常正式账号的动态时仍可能显示按钮，点击后引导使用正式账号。正式账号点击时用作者的 8 位号调 `POST /app/user/follow`。自己的帖、已关注、已互关或任一方状态异常时不展示。
 
 关注成功后，把该作者相关动态的 `followable` 改成 `false`。
 
@@ -223,7 +225,8 @@ query 只有 `cursor` 和 `size`。首页不传 `cursor`。`size` 缺省 20，�
 | 40103 | 401 | Token 无效，按登录文档刷新 |
 | 40301 | 403 | 自己已封禁，不能发起关注 |
 | 40305 | 403 | 不能关注自己。移除粉丝时也不能对自己操作 |
-| 40306 | 403 | 对方已封禁或资料未完成 |
+| 40316 | 403 | 自己是游客，引导使用正式账号 |
+| 40306 | 403 | 关注目标是游客、已封禁或资料未完成 |
 | 40307 | 403 | 自己关注人数已满 |
 | 40308 | 403 | 自己好友人数已满，这次关注会变成好友 |
 | 40309 | 403 | 对方好友人数已满 |

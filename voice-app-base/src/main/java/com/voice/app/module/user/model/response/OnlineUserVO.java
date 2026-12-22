@@ -31,6 +31,6 @@ public record OnlineUserVO(
         @Schema(description = "国旗公开地址，国家停用或缺图时为空")
         String countryFlagUrl,
         /** 当前登录人是否应看到关注按钮。 */
-        @Schema(description = "双方账号正常且我尚未关注对方时为 true，含可回关的用户", example = "true")
+        @Schema(description = "是否展示关注按钮。目标为正常正式账号且可关注或回关时展示，游客目标始终隐藏", example = "true")
         boolean followable) {
 }

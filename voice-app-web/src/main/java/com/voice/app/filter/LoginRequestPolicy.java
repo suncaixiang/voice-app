@@ -41,8 +41,8 @@ enum LoginRequestPolicy {
      * 刷新和配置里的心跳、轮询不算有效操作，不滑动 30 天。
      */
     static boolean renews(String path, List<String> skipPaths) {
-        // 登录和刷新不是一次有效操作，不把 30 天会话再顺延。
-        if ("/auth/refresh".equals(path) || "/auth/login".equals(path)) {
+        // 调整有效期时只认证操作人，避免测试自己的账号时先把会话续满。
+        if ("/auth/refresh".equals(path) || "/auth/login".equals(path) || "/test/token/update".equals(path)) {
             return false;
         }
         return skipPaths == null || skipPaths.stream().noneMatch(rule -> matches(path, rule));

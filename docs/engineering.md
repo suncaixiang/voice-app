@@ -93,6 +93,12 @@ Common 不依赖 Core、App、Admin、WebSocket。App 与 Admin 互不依赖。W
 - 严格区分可选与禁止。免登录接口允许携带有效凭证，字段可为空也允许传入有效值。额外限制必须有明确的需求或既有契约依据。
 - 简单需求优先采用直接实现。不得为假设的未来需求新增业务限制、数据库字段、配置项或抽象层。
 
+### 业务枚举与协议值
+
+- 取值固定的业务类型、状态、操作、事件和可变更字段使用枚举。按业务含义分别定义，已有合适的枚举直接复用。Java 内部用枚举传参和判断，禁止散写业务编码字符串。
+- 在数据库、Redis、JSON 和第三方接口边界按既有编码转换，保留对历史数据及未知值的处理。枚举分发优先用穷尽式 `switch` 表达式，让编译器检查遗漏的分支。
+- Java 已确定的事件名通过参数传给 Lua。脚本内部决定的事件集中定义在共用片段，用测试核对实际报文与 Java 枚举。新增事件或公开字段时补充协议兼容性和禁止公开字段的回归断言。
+
 ### 对象转换与重复代码
 
 - DTO、Query、VO 等需要作为复制源的普通 Java Bean 优先继承 `AbstractObject`。只作为目标时无需继承。保留有不可变约束的 record 和已有父类，避免为省几行赋值改变接口契约、序列化或相等性。
@@ -163,6 +169,8 @@ App 列表按 `voice-app-web/docs/cursor-page.md` 使用游标。请求传 `curs
 不引入 Spring Security。认证继续用现有 Access Token 和 Refresh Token。
 
 客户端由 `LoginFilter` 校验。公开接口只有现有白名单：`/health`、`/countries`、`/banners`、`/auth/login`、`/auth/refresh`、`/moments/square`、`/moments/{id}/comments`、`/user/account/{userId}` 和文档路径。其他接口只认 `Authorization: Bearer {accessToken}`，不读 URL 参数。广场、评论列表和别人主页头带了凭证时仍会校验。
+
+游客 `GUEST` 已登录。App 仅在正式账号专属操作标注 `@RequireRegularAccount`，复用 `LoginContext` 中的账号。房间内操作沿用 `@RequireRoomSession(allowGuest = false)`。Core 独立校验业务目标的资格，资料查询不套用互动权限。
 
 后台由 `AdminAuthFilter` 校验 Token。需要授权的方法加上 `@RequirePermission("模块:资源:动作")`。写操作再加上 `@AdminOperation`。权限标识沿用已有的 `system:`、`config:` 前缀，不另起一套注解。
 

@@ -122,7 +122,8 @@ class RoomSessionInterceptorTest {
         request.addHeader(RequireRoomSession.HEADER, "sid");
         RoomSessionCommand user = new RoomSessionCommand("0123456", "12345678", "login", "sid", "GUEST", "INCOMPLETE");
         when(facade.requireSession("sid")).thenReturn(new RoomContext(user, RoomRole.OWNER));
-        assertThrows(BizException.class, () -> interceptor.preHandle(request, response, handler("addAdmin")));
+        var ex = assertThrows(BizException.class, () -> interceptor.preHandle(request, response, handler("addAdmin")));
+        assertEquals(ErrorCode.GUEST_RESTRICTED, ex.errorCode());
         assertThrows(BizException.class, RoomContext::require);
     }
 
@@ -138,7 +139,8 @@ class RoomSessionInterceptorTest {
                     interceptor.afterCompletion(request, response, handler(name), null);
                 } else {
                     var ex = assertThrows(BizException.class, () -> interceptor.preHandle(request, response, handler(name)));
-                    assertEquals(ErrorCode.ROOM_PERMISSION_DENIED, ex.errorCode());
+                    assertEquals(role == RoomRole.GUEST ? ErrorCode.GUEST_RESTRICTED : ErrorCode.ROOM_PERMISSION_DENIED,
+                            ex.errorCode());
                 }
             }
         }
@@ -160,7 +162,8 @@ class RoomSessionInterceptorTest {
                     interceptor.afterConcurrentHandlingStarted(request, response, handler(name));
                 } else {
                     BizException ex = assertThrows(BizException.class, () -> interceptor.preHandle(request, response, handler(name)));
-                    assertEquals(ErrorCode.ROOM_PERMISSION_DENIED, ex.errorCode());
+                    assertEquals(role == RoomRole.GUEST ? ErrorCode.GUEST_RESTRICTED : ErrorCode.ROOM_PERMISSION_DENIED,
+                            ex.errorCode());
                 }
                 assertThrows(BizException.class, RoomContext::require);
             }

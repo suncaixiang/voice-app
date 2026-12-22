@@ -1,5 +1,6 @@
 package com.voice.app.module.moment.controller;
 
+import com.voice.app.module.auth.RequireRegularAccount;
 import com.voice.app.module.moment.facade.MomentFacade;
 import com.voice.app.module.moment.model.request.CreateMomentCommentDTO;
 import com.voice.app.module.moment.model.request.PublishMomentDTO;
@@ -37,7 +38,8 @@ public class MomentController {
     /**
      * 发布动态。有图待审核，纯文字直接完成。
      */
-    @Operation(summary = "发布动态", description = "需要登录。正文和图片不能都空。有图最多 9 张，发布后待审核，仅作者可见。纯文字直接进入广场。")
+    @RequireRegularAccount
+    @Operation(summary = "发布动态", description = "仅限正式账号，游客返回 40316。正文和图片不能都空。有图最多 9 张，发布后待审核，仅作者可见。纯文字直接进入广场。")
     @PostMapping
     public ApiResponse<Void> publish(@Valid @RequestBody PublishMomentDTO request) {
         moments.publish(request);
@@ -48,7 +50,7 @@ public class MomentController {
      * 广场。只返回审核完成、作者仍在且未注销的动态。
      */
     @Operation(summary = "广场", description = "不需要登录。query 只有 cursor 和 size。首页不传 cursor。size 缺省 20，最大 50。"
-            + "只返回审核完成、作者仍在且未注销的动态。未登录且作者正常时 liked 为 false，followable 为 true。作者或自己不是正常账号时 followable 为 false。")
+            + "只返回审核完成、作者仍在且未注销的动态。未登录时 liked 为 false，仅正常正式账号作者展示关注入口。游客作者的 followable 为 false。")
     @GetMapping("/square")
     public ApiResponse<MomentListVO> square(@ParameterObject CursorParam query) {
         return ApiResponse.ok(moments.square(query), RequestIds.current());
@@ -103,7 +105,8 @@ public class MomentController {
     /**
      * 点赞。已赞则成功。
      */
-    @Operation(summary = "点赞", description = "需要登录。对一条动态最多一赞，重复点赞仍成功。")
+    @RequireRegularAccount
+    @Operation(summary = "点赞", description = "仅限正式账号，游客返回 40316。对一条动态最多一赞，重复点赞仍成功。")
     @PostMapping("/{id}/like")
     public ApiResponse<Void> like(@PathVariable long id) {
         moments.like(id);
@@ -113,7 +116,8 @@ public class MomentController {
     /**
      * 取消本人点赞。
      */
-    @Operation(summary = "取消点赞", description = "需要登录。只能取消自己的赞，未赞过也成功。")
+    @RequireRegularAccount
+    @Operation(summary = "取消点赞", description = "仅限正式账号，游客返回 40316。只能取消自己的赞，未赞过也成功。")
     @PostMapping("/{id}/unlike")
     public ApiResponse<Void> unlike(@PathVariable long id) {
         moments.unlike(id);
@@ -123,7 +127,8 @@ public class MomentController {
     /**
      * 发表评论或回复。回复挂在一级评论下，不再嵌套。
      */
-    @Operation(summary = "发表评论", description = "需要登录。parentId 为空是一级评论。有值则回复该评论；若点的是回复，仍挂在其所属一级评论下。被回复评论必须属于这条动态且未删除。评论数只计一级评论。")
+    @RequireRegularAccount
+    @Operation(summary = "发表评论", description = "仅限正式账号，游客返回 40316。parentId 为空是一级评论。有值则回复该评论；若点的是回复，仍挂在其所属一级评论下。被回复评论必须属于这条动态且未删除。评论数只计一级评论。")
     @PostMapping("/{id}/comments/create")
     public ApiResponse<Void> addComment(@PathVariable long id, @Valid @RequestBody CreateMomentCommentDTO request) {
         moments.addComment(id, request);

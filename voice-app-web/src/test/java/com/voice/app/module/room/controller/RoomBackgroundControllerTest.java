@@ -76,7 +76,7 @@ class RoomBackgroundControllerTest {
     void rejectsOtherRoles(RoomRole role) throws Exception {
         when(sessions.requireSession("sid")).thenReturn(new RoomContext(operator, role));
         mvc.perform(change("{\"backgroundKey\":\"" + KEY + "\"}"))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(40314));
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(role == RoomRole.GUEST ? 40316 : 40314));
         verifyNoInteractions(rooms);
     }
 

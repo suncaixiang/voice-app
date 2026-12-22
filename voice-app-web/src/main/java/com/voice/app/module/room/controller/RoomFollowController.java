@@ -1,5 +1,6 @@
 package com.voice.app.module.room.controller;
 
+import com.voice.app.module.auth.RequireRegularAccount;
 import com.voice.app.module.room.facade.RoomFollowFacade;
 import com.voice.app.module.room.model.request.FollowRoomDTO;
 import com.voice.app.module.room.model.request.RoomFollowerQuery;
@@ -33,7 +34,8 @@ public class RoomFollowController {
     /**
      * 关注房间。已关注仍成功。允许关注自己的房间。
      */
-    @Operation(summary = "关注房间", description = "需要登录。roomNo 是 7 位房间号。已关注仍成功。允许关注自己的房间。"
+    @RequireRegularAccount
+    @Operation(summary = "关注房间", description = "仅限正式账号，游客返回 40316。roomNo 是 7 位房间号。已关注仍成功。允许关注自己的房间。"
             + "资料未完成返回 40310。已封禁返回 40301。房间不存在或已解散返回 40400。")
     @PostMapping("/follow")
     public ApiResponse<Void> follow(@Valid @RequestBody FollowRoomDTO request) {
@@ -44,7 +46,8 @@ public class RoomFollowController {
     /**
      * 取消关注。没有关注过也成功。已解散仍删边。
      */
-    @Operation(summary = "取消关注房间", description = "需要登录。没有关注过也成功。房间不存在或已解散仍成功。")
+    @RequireRegularAccount
+    @Operation(summary = "取消关注房间", description = "仅限正式账号，游客返回 40316。没有关注过也成功。房间不存在或已解散仍成功。")
     @PostMapping("/unfollow")
     public ApiResponse<Void> unfollow(@Valid @RequestBody FollowRoomDTO request) {
         follows.unfollow(request);

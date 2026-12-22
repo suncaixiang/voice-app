@@ -174,6 +174,16 @@ class LoginFilterTest {
         assertEquals(ErrorCode.ACCESS_TOKEN_INVALID_OR_EXPIRED, ex.errorCode());
     }
 
+    /** 测试接口必须认证，不能在调整有效期前先续期操作人自己的会话。 */
+    @Test
+    void tokenTestRequiresLoginWithoutRenewal() {
+        var request = new MockHttpServletRequest("POST", "/app/test/token/update");
+        request.setContextPath("/app");
+        String path = LoginRequestPolicy.path(request);
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify(path, "POST"));
+        assertFalse(LoginRequestPolicy.renews(path, List.of()));
+    }
+
     @Test
     void heartbeatPathsDoNotRenew() {
         assertTrue(LoginRequestPolicy.renews("/auth/account", List.of()));

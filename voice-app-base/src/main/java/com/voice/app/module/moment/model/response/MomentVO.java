@@ -27,8 +27,8 @@ public class MomentVO {
     /** 作者当前是否在线。Redis 失败时本页接口返回 503，不会把人标成离线。 */
     @Schema(description = "作者当前是否在线")
     private Boolean online;
-    /** 当前登录人能否关注作者。未登录且作者正常时为 true。自己、已关注、好友、任一方不是正常账号为 false。 */
-    @Schema(description = "当前登录人能否关注作者。未登录且作者正常时为 true。自己、已关注、好友、任一方不是正常账号为 false")
+    /** 是否展示关注按钮。游客作者固定为 false，游客查看正式账号时点击可提示权限限制。 */
+    @Schema(description = "是否展示关注按钮。游客作者固定为 false，游客查看正式账号时点击可提示权限限制")
     private Boolean followable;
     /** 正文。 */
     @Schema(description = "正文")

@@ -1,5 +1,6 @@
 package com.voice.app.module.user.controller;
 
+import com.voice.app.module.auth.RequireRegularAccount;
 import com.voice.app.module.user.facade.RelationFacade;
 import com.voice.app.module.user.model.request.CursorParam;
 import com.voice.app.module.user.model.request.FollowUserDTO;
@@ -35,9 +36,10 @@ public class UserRelationController {
     /**
      * 关注对方。已关注仍成功。
      */
-    @Operation(summary = "关注", description = "需要登录。userId 是对方 8 位号。已关注仍成功。"
-            + "双方都必须是正常账号。不能关注自己。对方不存在或已注销返回 404。"
-            + "对方已封禁或资料未完成返回 40306。自己资料未完成返回 40310。"
+    @RequireRegularAccount
+    @Operation(summary = "关注", description = "仅限正式账号，游客返回 40316。userId 是对方 8 位号。已关注仍成功。"
+            + "双方都必须是正常正式账号。不能关注自己。对方不存在或已注销返回 404。"
+            + "对方是游客、已封禁或资料未完成返回 40306。自己资料未完成返回 40310。"
             + "关注满返回 40307。将成好友且己方或对方好友已满返回 40308 / 40309。")
     @PostMapping("/follow")
     public ApiResponse<Void> follow(@Valid @RequestBody FollowUserDTO request) {
@@ -48,7 +50,8 @@ public class UserRelationController {
     /**
      * 取消关注。没有关系仍成功。
      */
-    @Operation(summary = "取消关注", description = "需要登录。没有关注过也成功。封禁或注销后仍可取消。不通知对方。")
+    @RequireRegularAccount
+    @Operation(summary = "取消关注", description = "仅限正式账号，游客返回 40316。没有关注过也成功。封禁或注销后仍可取消。不通知对方。")
     @PostMapping("/unfollow")
     public ApiResponse<Void> unfollow(@Valid @RequestBody FollowUserDTO request) {
         relations.unfollow(request);
@@ -58,7 +61,8 @@ public class UserRelationController {
     /**
      * 移除粉丝。对方不是粉丝仍成功。
      */
-    @Operation(summary = "移除粉丝", description = "需要登录。删掉对方指向自己的关注边。对方不是粉丝也成功。"
+    @RequireRegularAccount
+    @Operation(summary = "移除粉丝", description = "仅限正式账号，游客返回 40316。删掉对方指向自己的关注边。对方不是粉丝也成功。"
             + "自己封禁或资料未完成仍可调用。对方已注销仍可删边。不通知对方。不能移除自己。")
     @PostMapping("/remove-follower")
     public ApiResponse<Void> removeFollower(@Valid @RequestBody FollowUserDTO request) {

@@ -13,12 +13,15 @@ import com.voice.app.context.RoomContext;
 import com.voice.app.module.room.facade.RoomSessionFacade;
 import com.voice.app.module.room.facade.RoomInfoFacade;
 import com.voice.app.context.LoginContext;
+import com.voice.app.module.auth.RegularAccountInterceptor;
 import com.voice.app.module.room.RoomSessionInterceptor;
 import com.voice.app.module.room.facade.RoomBackgroundFacade;
 import com.voice.app.module.room.facade.RoomFacade;
 import com.voice.app.module.room.facade.RoomFollowFacade;
 import com.voice.room.service.RoomFollowService;
 import com.voice.common.api.PageResult;
+import com.voice.common.error.BizException;
+import com.voice.common.error.ErrorCode;
 import com.voice.infrastructure.media.MediaStorageService;
 import com.voice.room.model.RoomListQuery;
 import com.voice.room.model.RoomView;
@@ -53,7 +56,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author scx
  */
 class RoomCardControllerTest {
-    /** 两个房外列表均经过实际的房间会话拦截器和图片转换。 */
+    /** 房外查询经实际账号类型和房间会话拦截器校验。 */
     private static MockMvc mvc(RoomService service) {
         var storage = mock(MediaStorageService.class);
         when(storage.publicUrl(anyString())).thenAnswer(call -> "https://cdn.example/" + call.getArgument(0));
@@ -64,7 +67,7 @@ class RoomCardControllerTest {
         ReflectionTestUtils.setField(controller, "rooms", facade);
         return MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new com.voice.infrastructure.web.GlobalExceptionHandler())
-                .addInterceptors(new RoomSessionInterceptor()).build();
+                .addInterceptors(new RegularAccountInterceptor(), new RoomSessionInterceptor()).build();
     }
 
     /** 测试之间清理请求用户。 */
@@ -73,9 +76,53 @@ class RoomCardControllerTest {
         LoginContext.clear();
     }
 
-    /** 管理员可以整表提交资料，普通成员和缺少封面的请求不能写入。 */
+    /** 游客在房外点击 Track 仅获得房间号，无目标时整个 data 为空。 */
     @Test
-    void updateRequiresManagerAndCover() throws Exception {
+    void trackReturnsOnlyRoomNumberOrNullForGuest() throws Exception {
+        var viewer = new UserAccountDO();
+        viewer.setUserId("87654321");
+        viewer.setAccountType("GUEST");
+        LoginContext.set(viewer);
+        var service = mock(RoomService.class);
+        when(service.track("01234567")).thenReturn("0123456").thenReturn(null);
+        var client = mvc(service);
+        String body = "{\"userId\":\"01234567\"}";
+
+        client.perform(post("/room/track").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.roomNo").value("0123456"))
+                .andExpect(jsonPath("$.data.length()").value(1));
+        client.perform(post("/room/track").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data").hasJsonPath()).andExpect(jsonPath("$.data").isEmpty());
+        verify(service, times(2)).track("01234567");
+        org.mockito.Mockito.verifyNoMoreInteractions(service);
+    }
+
+    /** 用户号校验先于业务查询，账号不存在、房间服务异常与无跳转目标分别处理。 */
+    @Test
+    void trackRejectsInvalidUserIdAndPreservesErrors() throws Exception {
+        var service = mock(RoomService.class);
+        var client = mvc(service);
+        String path = "/room/track";
+        for (String body : List.of("{}", "{\"userId\":\"\"}", "{\"userId\":\"0123456\"}",
+                "{\"userId\":\"012345678\"}", "{\"userId\":\"0123456A\"}")) {
+            client.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(40000));
+        }
+        org.mockito.Mockito.verifyNoInteractions(service);
+        when(service.track("01234567")).thenThrow(new BizException(ErrorCode.NOT_FOUND))
+                .thenThrow(new BizException(ErrorCode.ROOM_UNAVAILABLE));
+        String body = "{\"userId\":\"01234567\"}";
+        client.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value(40400));
+        client.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value(50304));
+    }
+
+    /** 管理员可省略封面以保留当前提交，普通成员不能写入。 */
+    @Test
+    void managerCanKeepCurrentCover() throws Exception {
         var service = mock(RoomInfoService.class);
         var sessions = mock(RoomSessionFacade.class);
         var interceptor = new RoomSessionInterceptor();
@@ -96,13 +143,14 @@ class RoomCardControllerTest {
         client.perform(post(url).header("X-Room-Session-Id", "sid").contentType(MediaType.APPLICATION_JSON)
                 .content(body)).andExpect(status().isOk()).andExpect(jsonPath("$.data").doesNotExist());
         client.perform(post(url).header("X-Room-Session-Id", "sid").contentType(MediaType.APPLICATION_JSON)
-                .content(body.replace("coverKey", "other"))).andExpect(status().isBadRequest());
+                .content("{\"roomNo\":\"0123456\",\"roomName\":\"Room\"}")).andExpect(status().isOk());
         client.perform(post(url).header("X-Room-Session-Id", "sid").contentType(MediaType.APPLICATION_JSON)
                 .content(body)).andExpect(status().isForbidden());
         var input = ArgumentCaptor.forClass(RoomInfoCommand.class);
-        verify(service).update(org.mockito.ArgumentMatchers.eq(actor), input.capture());
-        assertEquals("hello", input.getValue().getAnnouncement());
-        assertEquals("cover", input.getValue().getCoverKey());
+        verify(service, org.mockito.Mockito.times(2)).update(org.mockito.ArgumentMatchers.eq(actor), input.capture());
+        assertEquals("hello", input.getAllValues().getFirst().getAnnouncement());
+        assertEquals("cover", input.getAllValues().getFirst().getCoverKey());
+        assertNull(input.getValue().getCoverKey());
         assertNull(input.getValue().getIntroduction());
     }
 
@@ -136,7 +184,8 @@ class RoomCardControllerTest {
         var storage = mock(MediaStorageService.class);
         when(storage.publicUrl("avatar")).thenReturn("https://cdn.example/avatar");
         ReflectionTestUtils.setField(facade, "service", service);
-        ReflectionTestUtils.setField(facade, "storage", storage);
+        var images = mock(com.voice.user.service.ProfileImageDisplayService.class);
+        ReflectionTestUtils.setField(facade, "avatars", new com.voice.app.module.user.facade.AvatarUrls(images, storage));
         var controller = new RoomBlacklistController();
         ReflectionTestUtils.setField(controller, "facade", facade);
         var actor = new RoomSessionCommand("0123456", "12345678", "login", "sid", "REGULAR", "NORMAL");
@@ -166,6 +215,27 @@ class RoomCardControllerTest {
                 .setControllerAdvice(new com.voice.infrastructure.web.GlobalExceptionHandler()).build();
     }
 
+    /** 房主能看待审状态及到期时间，不返回运营信息。 */
+    @Test
+    void ownerSeesDissolveStatusOnDetail() throws Exception {
+        var service = mock(RoomService.class);
+        var room = new RoomView();
+        room.setRoomNo("0123456");
+        room.setOwnerUserId("37261948");
+        room.setDissolveReviewStatus(com.voice.room.enums.RoomDissolveReviewStatus.PENDING);
+        room.setDissolveExpireTime(java.time.LocalDateTime.of(2026, 12, 23, 9, 30));
+        var viewer = new UserAccountDO();
+        viewer.setUserId(room.getOwnerUserId());
+        LoginContext.set(viewer);
+        when(service.detail("0123456", "37261948")).thenReturn(room);
+        mvc(service).perform(post("/room/detail/0123456"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.dissolveReviewStatus").value("PENDING"))
+                .andExpect(jsonPath("$.data.dissolveExpireTime").exists())
+                .andExpect(jsonPath("$.data.reviewRemark").doesNotExist())
+                .andExpect(jsonPath("$.data.reviewerId").doesNotExist());
+    }
+
     /** 房外可按字符串房间号查询详情，密码房不返回任何密码字段。 */
     @Test
     void detailReturnsPublicInformation() throws Exception {
@@ -177,7 +247,8 @@ class RoomCardControllerTest {
         room.setSeatCount(12);
         room.setSeatMode("QUEUE");
         room.setQueueMode("AUTO");
-        room.setCoverKey("admin/default.png");
+        room.setCoverKey("room/original.png");
+        room.setCoverReviewStatus(com.voice.user.enums.ImageReviewStatus.PENDING);
         room.setBackgroundKey("admin/night.png");
         room.setAnnouncement("公告");
         room.setModified(java.time.LocalDateTime.of(2026, 12, 18, 9, 30));
@@ -195,14 +266,17 @@ class RoomCardControllerTest {
                 .andExpect(jsonPath("$.data.seatCount").value(12))
                 .andExpect(jsonPath("$.data.seatMode").value("QUEUE"))
                 .andExpect(jsonPath("$.data.queueMode").value("AUTO"))
-                .andExpect(jsonPath("$.data.coverUrl").value("https://cdn.example/admin/default.png"))
+                .andExpect(jsonPath("$.data.coverUrl").value("https://cdn.example/room/original.png"))
+                .andExpect(jsonPath("$.data.coverReviewStatus").value("PENDING"))
                 .andExpect(jsonPath("$.data.coverKey").value("room/original.png"))
                 .andExpect(jsonPath("$.data.modified").doesNotExist())
                 .andExpect(jsonPath("$.data.announcement").value("公告"))
                 .andExpect(jsonPath("$.data.backgroundKey").value("admin/night.png"))
                 .andExpect(jsonPath("$.data.backgroundUrl").value("https://cdn.example/admin/night.png"))
                 .andExpect(jsonPath("$.data.password").doesNotExist())
-                .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
+                .andExpect(jsonPath("$.data.passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.data.dissolveReviewStatus").doesNotExist())
+                .andExpect(jsonPath("$.data.dissolveExpireTime").doesNotExist());
         client.perform(post("/room/detail/123456"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(40000));
@@ -279,6 +353,7 @@ class RoomCardControllerTest {
         assertEquals("AE", calls.getFirst().getCountryCode());
         assertEquals("previous", calls.getFirst().getCursor());
         assertEquals(7, calls.getFirst().getSize());
+        assertEquals("12345678", calls.getFirst().getViewerUserId());
         assertNull(calls.get(1).getCountryCode());
         assertNull(calls.getLast().getCountryCode());
         verify(service, never()).online(any());

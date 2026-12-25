@@ -21,6 +21,7 @@ import com.voice.room.model.RoomView;
 import com.voice.room.model.command.CreateRoomCommand;
 import com.voice.room.model.command.RoomSessionCommand;
 import com.voice.room.service.RoomMemberService;
+import com.voice.room.service.RoomDissolveService;
 import com.voice.room.service.RoomService;
 import com.voice.user.dataobject.UserAccountDO;
 import org.junit.jupiter.api.AfterEach;
@@ -59,7 +60,9 @@ class RoomMemberFacadeTest {
     void setup() {
         ReflectionTestUtils.setField(sessions, "sessionService", sessionService);
         ReflectionTestUtils.setField(facade, "members", members);
-        ReflectionTestUtils.setField(facade, "storage", storage);
+        var images = mock(com.voice.user.service.ProfileImageDisplayService.class);
+        when(images.avatars("01234567", List.of("01234567"))).thenReturn(java.util.Map.of("01234567", "avatar/a.jpg"));
+        ReflectionTestUtils.setField(facade, "avatars", new com.voice.app.module.user.facade.AvatarUrls(images, storage));
         UserAccountDO user = new UserAccountDO();
         user.setUserId("01234567");
         user.setAccountType("REGULAR");
@@ -219,8 +222,8 @@ class RoomMemberFacadeTest {
     @Test
     void dissolveRequiresMatchingRoomContext() {
         RoomFacade room = new RoomFacade();
-        RoomService rooms = mock(RoomService.class);
-        ReflectionTestUtils.setField(room, "rooms", rooms);
+        RoomDissolveService rooms = mock(RoomDissolveService.class);
+        ReflectionTestUtils.setField(room, "dissolutions", rooms);
         DissolveRoomDTO request = new DissolveRoomDTO("0123456");
         assertEquals(ErrorCode.ROOM_NOT_JOINED, assertThrows(BizException.class, () -> room.dissolve(request)).errorCode());
 
@@ -231,7 +234,7 @@ class RoomMemberFacadeTest {
                 () -> room.dissolve(new DissolveRoomDTO("7654321"))).errorCode());
         Mockito.verifyNoInteractions(rooms);
         room.dissolve(request);
-        verify(rooms).dissolve(owner);
+        verify(rooms).apply(owner);
     }
 
     @Test

@@ -10,7 +10,6 @@ import com.voice.app.module.user.model.response.RelationListVO;
 import com.voice.app.module.user.model.response.RelationStatusVO;
 import com.voice.common.error.BizException;
 import com.voice.common.error.ErrorCode;
-import com.voice.infrastructure.media.MediaStorageService;
 import com.voice.user.enums.RedDotType;
 import com.voice.user.service.RedDotService;
 import com.voice.user.model.RelationListQuery;
@@ -38,9 +37,9 @@ public class RelationFacade {
     /** 红点。 */
     @Resource
     private RedDotService redDotService;
-    /** 公开地址。 */
+    /** 当前登录人可见的头像地址。 */
     @Resource
-    private MediaStorageService storage;
+    private AvatarUrls avatars;
     /** 本页是否在线。 */
     @Resource
     private UserPresenceService presence;
@@ -152,7 +151,9 @@ public class RelationFacade {
         }
         // 本页是否在线一次查出，不循环问 Presence。
         Map<String, Boolean> online = presence.batchIsOnline(ids);
-        return RelationAssembler.list(result, online, storage::publicUrl);
+        var members = result.getPage() == null ? null : result.getPage().items();
+        return RelationAssembler.list(result, online, avatars.forPage(members == null ? java.util.List.of() : members,
+                RelationMember::getUserId, RelationMember::getAvatarKey));
     }
 
     /**

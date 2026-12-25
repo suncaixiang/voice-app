@@ -1,10 +1,11 @@
 package com.voice.app.module.im.facade;
 
+import com.voice.app.module.user.facade.AvatarUrls;
+
 import com.voice.app.context.LoginContext;
 import com.voice.app.module.im.model.response.ImChatPermissionVO;
 import com.voice.app.module.im.model.response.ImCredentialVO;
 import com.voice.app.module.im.model.response.ImProfileVO;
-import com.voice.infrastructure.media.MediaStorageService;
 import com.voice.user.im.model.ImCredential;
 import com.voice.user.im.model.ImProfileView;
 import com.voice.user.im.service.ImAccountService;
@@ -26,9 +27,9 @@ public class ImFacade {
     /** IM 账号和凭证。 */
     @Resource
     private ImAccountService imAccounts;
-    /** 已公开头像拼地址。 */
+    /** 只转换本次查看人可见的头像。 */
     @Resource
-    private MediaStorageService storage;
+    private AvatarUrls avatars;
     /** 是否在线。 */
     @Resource
     private UserPresenceService presence;
@@ -50,20 +51,21 @@ public class ImFacade {
         List<ImProfileView> views = imAccounts.profiles(userIds);
         // 本页在线一次查出，不在循环里逐个问 Presence。
         Map<String, Boolean> online = presence.batchIsOnline(views.stream().map(ImProfileView::userId).toList());
+        var urls = avatars.forPage(views, ImProfileView::userId, ImProfileView::avatarKey);
         List<ImProfileVO> result = new ArrayList<>(views.size());
         for (ImProfileView view : views) {
-            result.add(profile(view, online));
+            result.add(profile(view, online, urls.apply(view)));
         }
         return result;
     }
 
     /**
-     * 头像键换成公开地址，并带上在线。
+     * 聊天资料带上本次头像地址和在线状态。
      */
-    private ImProfileVO profile(ImProfileView view, Map<String, Boolean> online) {
+    private static ImProfileVO profile(ImProfileView view, Map<String, Boolean> online, String avatarUrl) {
         // 在线表没有这个人时按离线，避免把 null 交给客户端。
         return new ImProfileVO(view.userId(), view.imUserId(), view.nickname(),
-                storage.publicUrl(view.avatarKey()), Boolean.TRUE.equals(online.get(view.userId())));
+                avatarUrl, Boolean.TRUE.equals(online.get(view.userId())));
     }
 
     /**

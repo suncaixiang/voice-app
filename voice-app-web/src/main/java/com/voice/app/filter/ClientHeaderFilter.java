@@ -22,7 +22,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * 业务请求必须带设备号、版本、平台和语言。健康检查和文档不要求。
+ * 业务请求必须带设备号、App 版本、平台和语言，机型及系统版本可选。健康检查和文档不要求。
  *
  * @author scx
  */

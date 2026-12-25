@@ -55,7 +55,7 @@ class RelationAssemblerTest {
         RelationListResult result = RelationListResult.of(
                 new PageResult<>(List.of(member), "next"),
                 RedDotSnapshot.of(RedDotType.FOLLOWING, 1L, 0L));
-        RelationListVO page = RelationAssembler.list(result, Map.of("22222222", true), key -> "https://cdn/" + key);
+        RelationListVO page = RelationAssembler.list(result, Map.of("22222222", true), row -> "https://cdn/" + row.getAvatarKey());
         assertEquals(1, page.items().size());
         assertEquals("22222222", page.items().get(0).userId());
         assertEquals(true, page.items().get(0).online());
@@ -63,12 +63,14 @@ class RelationAssemblerTest {
         assertEquals("FOLLOWING", page.redDot().type());
         UserAccountDO account = new UserAccountDO();
         account.setUserId("11111111");
-        AccountVO self = AuthAssembler.account(account, "a", "b", true,
+        var images = new com.voice.user.model.ProfileImagePair(new com.voice.user.model.ProfileImageView("a", null, null),
+                new com.voice.user.model.ProfileImageView("b", null, null));
+        AccountVO self = AuthAssembler.account(account, images, key -> key, true,
                 mineStats(), null, List.of(RelationAssembler.redDot(RedDotSnapshot.of(RedDotType.FRIEND, 1L, 0L))));
         assertEquals(1000, self.statistics().followingLimit());
         assertEquals(1, self.redDots().size());
         assertNull(self.relationStatus());
-        AccountVO other = AuthAssembler.account(account, "a", "b", false, otherStats(), 1, null);
+        AccountVO other = AuthAssembler.account(account, images, key -> key, false, otherStats(), 1, null);
         assertNull(other.redDots());
         assertNull(other.statistics().followingLimit());
         assertEquals(1, other.relationStatus());

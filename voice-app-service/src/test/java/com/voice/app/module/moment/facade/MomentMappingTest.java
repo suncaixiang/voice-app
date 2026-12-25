@@ -34,12 +34,13 @@ class MomentMappingTest {
         image.setObjectKey("photo");
         image.setSort(2);
         row.setImages(List.of(image));
-        var result = MomentAssembler.view(row, true, key -> "cdn/" + key);
+        var result = MomentAssembler.view(row, true, "cdn/preview", key -> "cdn/" + key);
         assertEquals(9L, result.getId());
         assertEquals("01234567", result.getUserId());
         assertEquals("hello", result.getContent());
         assertEquals("COMPLETED", result.getStatus());
-        assertEquals("cdn/avatar", result.getAvatarUrl());
+        assertEquals("cdn/preview", result.getAvatarUrl());
+        assertEquals("avatar", row.getAvatarKey());
         assertEquals("cdn/photo", result.getImages().getFirst().url());
         assertEquals(2, result.getImages().getFirst().sort());
         assertEquals(Boolean.FALSE, result.getLiked());

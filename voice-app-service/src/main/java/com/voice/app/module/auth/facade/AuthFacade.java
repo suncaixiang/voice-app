@@ -25,6 +25,7 @@ import com.voice.user.model.UserStatisticsView;
 import com.voice.user.service.UserRelationLimitService;
 import com.voice.user.service.UserRelationService;
 import com.voice.user.service.AccountService;
+import com.voice.user.service.ProfileImageDisplayService;
 import com.voice.user.service.LoginService;
 import com.voice.user.service.UserPresenceService;
 import jakarta.annotation.Resource;
@@ -44,6 +45,9 @@ public class AuthFacade {
     private AccountService accounts;
     @Resource
     private MediaStorageService storage;
+    /** 按当前查看人选择头像、背景与审核信息。 */
+    @Resource
+    private ProfileImageDisplayService images;
     /** 当前账号是否在线。 */
     @Resource
     private UserPresenceService presence;
@@ -143,7 +147,7 @@ public class AuthFacade {
     }
 
     /**
-     * 本人和其他用户读取同一份审核后的公开图，保留个人统计、上限和红点。
+     * 本人读取最近提交的图片及审核状态，保留个人统计、上限和红点。
      */
     private AccountVO view(UserAccountDO account) {
         UserStatisticsView counts = relations.statistics(account.getUserId());
@@ -152,9 +156,9 @@ public class AuthFacade {
         counts.setFriendLimit(limits.friendLimit());
         // 本人中心带上限。关系只在看别人时有意义，自己看自己留空，避免被当成已关注。
         UserStatisticsVO statistics = RelationAssembler.statistics(counts, true);
-        return AuthAssembler.account(account,
-                storage.publicUrl(account.getAvatarKey()),
-                storage.publicUrl(account.getBackgroundKey()),
+        var profileImages = images.profile(account.getUserId(), account.getUserId(), account.getGender(),
+                account.getAvatarKey(), account.getBackgroundKey());
+        return AuthAssembler.account(account, profileImages, storage::publicUrl,
                 presence.isOnline(account.getUserId()),
                 statistics,
                 null,

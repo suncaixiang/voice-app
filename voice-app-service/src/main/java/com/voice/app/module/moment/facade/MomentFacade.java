@@ -1,5 +1,7 @@
 package com.voice.app.module.moment.facade;
 
+import com.voice.app.module.user.facade.AvatarUrls;
+
 import com.voice.app.context.LoginContext;
 import com.voice.app.module.moment.model.request.CreateMomentCommentDTO;
 import com.voice.app.module.moment.model.request.PublishMomentDTO;
@@ -38,6 +40,9 @@ public class MomentFacade {
     /** 对象键拼公开地址。 */
     @Resource
     private MediaStorageService storage;
+    /** 按当前查看人批量选择头像地址。 */
+    @Resource
+    private AvatarUrls avatars;
     /** 本页作者是否在线。一次批量查询。 */
     @Resource
     private UserPresenceService presence;
@@ -126,10 +131,11 @@ public class MomentFacade {
         String cursor = query == null ? null : query.getCursor();
         Integer size = query == null ? null : query.getSize();
         PageResult<MomentCommentView> result = moments.comments(momentId, cursor, size);
+        var urls = avatars.forPage(result.items(), MomentCommentView::getUserId, MomentCommentView::getAvatarKey);
         List<MomentCommentVO> items = new ArrayList<>(result.items().size());
         for (MomentCommentView item : result.items()) {
             // 状态、删除时间和删除人留给运营。动态主键请求里已经有，不重复回传。
-            items.add(MomentAssembler.commentView(item, storage::publicUrl));
+            items.add(MomentAssembler.commentView(item, urls.apply(item)));
         }
         return new MomentCommentListVO(items, result.nextCursor());
     }
@@ -175,10 +181,11 @@ public class MomentFacade {
             }
         }
         Map<String, Boolean> online = presence.batchIsOnline(authorIds);
+        var urls = avatars.forPage(items, MomentView::getUserId, MomentView::getAvatarKey);
         List<MomentVO> views = new ArrayList<>(items.size());
         for (MomentView item : items) {
             // 本页没查到的作者按离线，避免把 null 交给客户端。
-            views.add(MomentAssembler.view(item, Boolean.TRUE.equals(online.get(item.getUserId())), storage::publicUrl));
+            views.add(MomentAssembler.view(item, Boolean.TRUE.equals(online.get(item.getUserId())), urls.apply(item), storage::publicUrl));
         }
         return views;
     }

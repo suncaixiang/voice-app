@@ -1,11 +1,12 @@
 package com.voice.app.module.room.facade;
 
+import com.voice.app.module.user.facade.AvatarUrls;
+
 import com.voice.app.context.RoomContext;
 import com.voice.app.module.room.assembler.RoomMemberAssembler;
 import com.voice.app.module.room.model.request.RoomAdminDTO;
 import com.voice.app.module.room.model.request.RoomAdminListDTO;
 import com.voice.app.module.room.model.response.RoomMemberListVO;
-import com.voice.infrastructure.media.MediaStorageService;
 import com.voice.room.service.RoomAdminService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -20,9 +21,9 @@ public class RoomAdminFacade {
     /** 管理员名单和任免。 */
     @Resource
     private RoomAdminService adminService;
-    /** 对象键拼公开地址。 */
+    /** 批量装配当前查看人可见的头像。 */
     @Resource
-    private MediaStorageService storage;
+    private AvatarUrls avatars;
 
     /**
      * 房间全部管理员。含离线。
@@ -32,9 +33,8 @@ public class RoomAdminFacade {
      */
     public RoomMemberListVO admins(RoomAdminListDTO request) {
         RoomContext context = RoomContext.require(request == null ? null : request.roomNo());
-        return RoomMemberAssembler.list(
-                adminService.admins(context.getRoomNo()),
-                storage::publicUrl);
+        var page = adminService.admins(context.getRoomNo());
+        return RoomMemberAssembler.list(page, avatars.forPage(page.items(), row -> row.userId(), row -> row.avatarKey()));
     }
 
     /**

@@ -47,8 +47,10 @@ class FeedbackControllerTest {
         ReflectionTestUtils.setField(facade, "feedback", feedback);
         var controller = new FeedbackController();
         ReflectionTestUtils.setField(controller, "feedback", facade);
+        var filter = new ClientHeaderFilter();
+        ReflectionTestUtils.setField(filter, "json", new com.fasterxml.jackson.databind.ObjectMapper());
         mvc = MockMvcBuilders.standaloneSetup(controller)
-                .addFilters(new ClientHeaderFilter())
+                .addFilters(filter)
                 .defaultRequest(post("/").header("X-Device-Id", "device-A").header("X-App-Version", "1.0.0")
                         .header("X-Platform", "IOS").header("Accept-Language", "en"))
                 .addInterceptors(new RoomSessionInterceptor()).setControllerAdvice(new GlobalExceptionHandler()).build();
@@ -64,11 +66,28 @@ class FeedbackControllerTest {
         LoginContext.clear();
     }
 
-    /** 客户端即使额外传用户号，也不能覆盖当前游客身份。 */
+    /** 免登录反馈未上报机型和系统版本时照常提交，不能从请求体补入这两个字段。 */
+    @Test
+    void acceptsMissingDeviceInformation() throws Exception {
+        LoginContext.clear();
+        mvc.perform(post("/feedback/submit-anonymous").contentType(MediaType.APPLICATION_JSON).content("""
+                {"issueType":"LOGIN_REGISTRATION","description":"登录失败","deviceModel":"fake","osVersion":"0"}
+                """)).andExpect(status().isOk()).andExpect(jsonPath("$.code").value(0));
+        var saved = ArgumentCaptor.forClass(SubmitFeedbackCommand.class);
+        verify(feedback).submit(saved.capture());
+        assertNull(saved.getValue().getDeviceModel());
+        assertNull(saved.getValue().getOsVersion());
+        assertEquals("1.0.0", saved.getValue().getAppVersion());
+    }
+
+    /** 客户端额外传入表单字段不能覆盖当前游客身份和请求头中的设备信息。 */
     @Test
     void guestSubmitsWithoutRoom() throws Exception {
-        mvc.perform(post("/feedback/submit").contentType(MediaType.APPLICATION_JSON).content("""
+        mvc.perform(post("/feedback/submit")
+                .header("X-Device-Model", "iPhone 15 Pro").header("X-OS-Version", "18.2.1")
+                .contentType(MediaType.APPLICATION_JSON).content("""
                 {"issueType":"CHAT","description":"聊天异常","whatsapp":"0012","userId":"12345678",
+                 "appVersion":"0","platform":"ANDROID","osVersion":"0","deviceModel":"fake","language":"ar",
                  "objectKeys":["feedback/20261217/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.mov",
                                "feedback/20261217/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png"]}
                 """)).andExpect(status().isOk()).andExpect(jsonPath("$.code").value(0));
@@ -79,6 +98,11 @@ class FeedbackControllerTest {
         assertEquals("CHAT", command.getIssueType());
         assertEquals("聊天异常", command.getDescription());
         assertEquals("0012", command.getWhatsapp());
+        assertEquals("1.0.0", command.getAppVersion());
+        assertEquals("IOS", command.getPlatform());
+        assertEquals("iPhone 15 Pro", command.getDeviceModel());
+        assertEquals("18.2.1", command.getOsVersion());
+        assertEquals("en", command.getLanguage());
         assertEquals(List.of("feedback/20261217/" + "b".repeat(32) + ".mov",
                 "feedback/20261217/" + "a".repeat(32) + ".png"), command.getObjectKeys());
     }
@@ -110,15 +134,36 @@ class FeedbackControllerTest {
     @Test
     void anonymousLoginFeedback() throws Exception {
         LoginContext.clear();
-        mvc.perform(post("/feedback/submit-anonymous").contentType(MediaType.APPLICATION_JSON).content("""
+        mvc.perform(post("/feedback/submit-anonymous")
+                .header("X-App-Version", "2.0.4").header("X-Platform", "android")
+                .header("X-Device-Model", "SM-S928B").header("X-OS-Version", "15")
+                .header("Accept-Language", "zh-CN").contentType(MediaType.APPLICATION_JSON).content("""
                 {"issueType":"LOGIN_REGISTRATION","description":"无法登录","userId":"12345678",
                  "objectKeys":["feedback/login/20261217/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png"]}
                 """)).andExpect(status().isOk());
         var saved = ArgumentCaptor.forClass(SubmitFeedbackCommand.class);
         verify(feedback).submit(saved.capture());
         assertNull(saved.getValue().getUserId());
+        assertEquals("2.0.4", saved.getValue().getAppVersion());
+        assertEquals("ANDROID", saved.getValue().getPlatform());
+        assertEquals("SM-S928B", saved.getValue().getDeviceModel());
+        assertEquals("15", saved.getValue().getOsVersion());
+        assertEquals("zh-CN", saved.getValue().getLanguage());
         assertEquals(List.of("feedback/login/20261217/" + "a".repeat(32) + ".png"), saved.getValue().getObjectKeys());
         assertEquals("LOGIN_REGISTRATION", saved.getValue().getIssueType());
+    }
+
+    /** 语言标签超过反馈列宽时保留完整子标签，不因此拒绝反馈。 */
+    @Test
+    void keepsCompleteLanguageSubtags() throws Exception {
+        mvc.perform(post("/feedback/submit")
+                .header("Accept-Language", "en-US-x-abcdefgh-ijklmnop-qrstuvwx-yz")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"issueType\":\"CHAT\",\"description\":\"反馈\"}"))
+                .andExpect(status().isOk());
+        var saved = ArgumentCaptor.forClass(SubmitFeedbackCommand.class);
+        verify(feedback).submit(saved.capture());
+        assertEquals("en-US-x-abcdefgh-ijklmnop", saved.getValue().getLanguage());
     }
 
     /** 登录问题必须走免登录入口，不能从普通提交降级为匿名反馈。 */

@@ -1,5 +1,6 @@
 package com.voice.app.config;
 
+import com.voice.app.context.ClientHeaders;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import org.springdoc.core.customizers.OperationCustomizer;
@@ -21,10 +22,12 @@ public class AppHeaderDoc implements OperationCustomizer {
         if (handlerMethod.getBeanType().getPackageName().endsWith(".health")) {
             return operation;
         }
-        header(operation, "X-Device-Id", true, "设备号，1 到 128 个字符", "ios-idfv-001");
-        header(operation, "X-App-Version", true, "APP 版本", "1.0.0");
-        header(operation, "X-Platform", true, "平台：IOS 或 ANDROID", "IOS");
-        header(operation, "Accept-Language", true, "用户语言，例如 ar、en", "ar");
+        header(operation, ClientHeaders.DEVICE_ID, true, "设备号，1 到 128 个字符", "ios-idfv-001");
+        header(operation, ClientHeaders.APP_VERSION, true, "APP 版本", "1.0.0");
+        header(operation, ClientHeaders.PLATFORM, true, "平台 IOS 或 ANDROID", "IOS");
+        header(operation, ClientHeaders.DEVICE_MODEL, false, "手机机型，最多 128 个字符", "iPhone 15 Pro");
+        header(operation, ClientHeaders.OS_VERSION, false, "操作系统版本，最多 32 个字符", "18.2.1");
+        header(operation, ClientHeaders.LANGUAGE, true, "用户语言，例如 ar、en", "ar");
         header(operation, "X-Request-Id", false, "请求链路编号。不传则由服务端生成，并在响应头返回", "req-1");
         // 普通反馈提交和上传必须带凭证，登录问题上传、提交和类型查询均可选传。
         if (!mapped(handlerMethod, "/auth", "/login", "/refresh")) {

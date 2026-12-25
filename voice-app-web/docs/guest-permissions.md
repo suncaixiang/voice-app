@@ -15,6 +15,7 @@
 | 功能 | 游客处理 |
 |---|---|
 | 首页、在线用户、用户主页、动态列表、详情、评论列表 | 正常浏览 |
+| [第三方账号绑定与解绑](token-auth.md#第三方账号绑定与解绑) | 隐藏绑定入口，游客不查询绑定状态 |
 | 发布动态、点赞、取消点赞、评论及回复 | 点击时引导，不发起写请求 |
 | 关注用户、取关、移除粉丝 | 点击时引导。其他人也不能关注游客 |
 | 建房、关注房间、取消关注房间 | 点击时引导 |
@@ -37,6 +38,7 @@
 
 | 方法 | 接口 |
 |---|---|
+| POST | `/app/auth/identity/list`、`/app/auth/identity/bind`、`/app/auth/identity/unbind` |
 | POST | `/app/moments` |
 | POST | `/app/moments/{id}/like`、`/app/moments/{id}/unlike` |
 | POST | `/app/moments/{id}/comments/create` |

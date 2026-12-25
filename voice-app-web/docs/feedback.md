@@ -2,6 +2,10 @@
 
 **2026-12-18**　登录与注册问题支持免登录反馈，已登录也能提交。按问题类型选择上传和提交接口。两个提交接口的请求体相同，附件统一传 `objectKeys`。纯文字反馈直接提交。反馈正文和附件均免审核，提交成功后运营后台即可查看。
 
+## 本次改动
+
+`X-Device-Model` 和 `X-OS-Version` 均为选填请求头，可以只传其中一项。未传或只传空白时，对应字段为 `null`。服务端从**提交反馈时**的请求头记录 App 版本、平台、机型、系统版本和语言。两个提交接口的请求体和成功响应不变，表单无需增加输入项。后台通过原有反馈列表查看这五项信息。
+
 ## 前端接入顺序
 
 - **App**　打开反馈页时加载问题类型。用户单选类型、填写描述后即可提交。带附件时先逐个上传，全部成功后按用户选择顺序提交 `objectKeys`。
@@ -42,6 +46,8 @@
 | `X-Device-Id` | 设备号，1 至 128 个字符 |
 | `X-App-Version` | 例如 `1.0.0`，最长 32 个字符 |
 | `X-Platform` | `IOS` 或 `ANDROID` |
+| `X-Device-Model` | 选填，手机机型，如 `iPhone 15 Pro` 或 `SM-S928B`，最多 128 个字符 |
+| `X-OS-Version` | 选填，操作系统版本，如 `18.2.1` 或 `15`，最多 32 个字符 |
 | `Accept-Language` | 单个语言标签，如 `en`、`ar` 或 `zh-CN`，不传带权重的语言列表 |
 
 ### 运营后台请求头
@@ -50,7 +56,7 @@
 
 ### Postman 快速联调
 
-导入联调包中的 `Voice-Feedback.postman_collection.json`。设置 `baseUrl` 和 `adminBaseUrl` 为上方对应域名或本机地址，不含服务前缀。填写 `deviceId`、`accessToken` 和 `adminToken`，令牌只填原值。
+导入 [Voice-Feedback.postman_collection.json](Voice-Feedback.postman_collection.json)。按本机环境填写 `appVersion`、`platform` 和 `language`。机型和系统版本默认不发送，需要联调时勾选对应请求头并填写 `deviceModel` 或 `osVersion`。设置 `baseUrl` 和 `adminBaseUrl` 为上方对应域名或本机地址，不含服务前缀。填写 `deviceId`、`accessToken` 和 `adminToken`，令牌只填原值。
 
 登录与注册问题可使用「未登录」或「已登录 · 登录问题」请求，其他问题使用「App」请求。先查询问题类型。纯文字场景直接执行「提交纯文字反馈」。附件场景每次选择一个文件，上传成功后集合按场景分别追加 `anonymousFeedbackKeys` 或 `feedbackKeys`，确认键的顺序后执行「提交带附件反馈」。切换账号或环境时清空对应的附件变量。最后执行后台类型查询和列表查询，用提交的类型筛选核对结果。
 
@@ -104,6 +110,8 @@ curl 'https://api-test.aerynlabs.com/app/media/images/upload-anonymous?scene=LOG
   -H "X-Device-Id: $DEVICE_ID" \
   -H 'X-App-Version: 1.0.0' \
   -H 'X-Platform: ANDROID' \
+  -H 'X-Device-Model: SM-S928B' \
+  -H 'X-OS-Version: 15' \
   -H 'Accept-Language: en' \
   -F 'file=@./photo.png'
 ```
@@ -260,6 +268,11 @@ curl 'https://api-test.aerynlabs.com/app/media/images/upload-anonymous?scene=LOG
         "issueType": "VOICE_ROOM",
         "description": "进房后听不到声音",
         "whatsapp": "0012345678",
+        "appVersion": "1.2.3",
+        "platform": "ANDROID",
+        "deviceModel": "SM-S928B",
+        "osVersion": "15",
+        "language": "ar",
         "created": "2026-12-17T10:15:30",
         "urlList": [
           "https://cdn.example.invalid/feedback/20261217/0123456789abcdef0123456789abcdef.png",
@@ -286,9 +299,15 @@ curl 'https://api-test.aerynlabs.com/app/media/images/upload-anonymous?scene=LOG
 | `issueType` | string | 使用后台类型接口返回的中文 `label`，未匹配时显示原代码 |
 | `description` | string | 以纯文本展示，保留换行，不解析 HTML |
 | `whatsapp` | string 或 null | 未填写时可显示「—」。保留前导零，不转为数字 |
+| `appVersion` | string 或 null | 提交反馈时的 App 版本号 |
+| `platform` | string 或 null | 手机平台，`IOS` 或 `ANDROID` |
+| `deviceModel` | string 或 null | 手机机型，按原文展示 |
+| `osVersion` | string 或 null | 操作系统版本，保留完整版本字符串 |
+| `language` | string 或 null | 提交时的客户端语言标签 |
 | `created` | string | 提交时间，UTC+3，示例字符串未附时区，不能直接当成 UTC |
 | `urlList` | string[] | 图片和视频的完整地址，按提交顺序排列，最多 3 项。纯文字反馈为 `[]` |
 
+- 建议将上述五项合并在「客户端环境」列，按纯文本渲染。每个字段均可为空，缺失时显示「—」。匿名反馈也可展示设备信息，无需查询账号。列表请求及筛选条件不变。
 - 遍历 `urlList`，按 URL 路径的扩展名选择预览方式。`.mp4` 和 `.mov` 使用视频播放器，其余按图片展示。浏览器无法预览时可提供打开原文件的入口。
 - 直接使用返回的地址，不拼接域名，不向文件地址转发后台登录头。请勿在日志中记录附件链接。
 - 超级管理员可直接查看。其他角色在角色管理中分配「用户管理 → 用户反馈」后刷新菜单和权限。无需展示审核、处理状态或回复按钮。
@@ -308,6 +327,9 @@ curl 'https://api-test.aerynlabs.com/app/media/images/upload-anonymous?scene=LOG
 
 | 操作 | 预期结果 |
 |---|---|
+| 机型和系统版本只传一项、都不传或传空白 | 反馈提交成功，已传的有效值正常保存，其他项为 `null` |
+| 机型超过 128 个字符或系统版本超过 32 个字符 | HTTP 400 / `40000`，请检查公共请求头 |
+| 登录与免登录提交时更换设备头 | 后台分别显示提交时的环境，历史空字段正常展示 |
 | 分别请求两端类型接口 | App 未登录返回登录与注册，已登录返回其他 7 项，后台始终返回全部 8 项 |
 | 未登录调用 `/app/feedback/submit` | HTTP 401、`40102`，即使提交登录问题也会拒绝 |
 | 携带有效凭证通过免登录接口上传并提交 `LOGIN_REGISTRATION` | 成功，后台显示当前提交账号及附件 |

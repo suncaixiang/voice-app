@@ -1,0 +1,1238 @@
+{
+  "info": {
+    "name": "Voice · 问题反馈",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "deviceModel 和 osVersion 均为选填，默认不发送，可按需勾选对应请求头。登录与注册问题可以不带凭证，也可以使用「已登录 · 登录问题」示例携带有效凭证。登录问题附件用 anonymousFeedbackKeys，其他问题附件用 feedbackKeys。上传成功后追加，提交成功后清空。仅使用测试账号和测试文件。"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080",
+      "type": "string"
+    },
+    {
+      "key": "adminBaseUrl",
+      "value": "http://127.0.0.1:8081",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deviceId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "appVersion",
+      "value": "1.0.0",
+      "type": "string"
+    },
+    {
+      "key": "platform",
+      "value": "IOS",
+      "type": "string"
+    },
+    {
+      "key": "language",
+      "value": "en",
+      "type": "string"
+    },
+    {
+      "key": "deviceModel",
+      "value": "iPhone 15 Pro",
+      "type": "string"
+    },
+    {
+      "key": "osVersion",
+      "value": "18.2.1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "未登录 · 查询问题类型",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "X-Device-Id",
+            "value": "{{deviceId}}",
+            "type": "text"
+          },
+          {
+            "key": "X-App-Version",
+            "value": "{{appVersion}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Platform",
+            "value": "{{platform}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{language}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Model",
+            "value": "{{deviceModel}}",
+            "type": "text",
+            "disabled": true
+          },
+          {
+            "key": "X-OS-Version",
+            "value": "{{osVersion}}",
+            "type": "text",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/app/feedback/issue-types",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "app",
+            "feedback",
+            "issue-types"
+          ]
+        },
+        "description": "无需请求体。按返回顺序展示 label，传递 issueType。 不传 Authorization。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"校验类型代码、顺序和文案\", () => {",
+              "  pm.expect(result.code).to.eql(0);",
+              "  pm.expect(result.data).to.deep.eql([{\"issueType\": \"LOGIN_REGISTRATION\", \"label\": \"Login & Registration\"}]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "未登录 · 上传单个附件",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "X-Device-Id",
+            "value": "{{deviceId}}",
+            "type": "text"
+          },
+          {
+            "key": "X-App-Version",
+            "value": "{{appVersion}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Platform",
+            "value": "{{platform}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{language}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Model",
+            "value": "{{deviceModel}}",
+            "type": "text",
+            "disabled": true
+          },
+          {
+            "key": "X-OS-Version",
+            "value": "{{osVersion}}",
+            "type": "text",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/app/media/images/upload-anonymous?scene=LOGIN_FEEDBACK",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "app",
+            "media",
+            "images",
+            "upload-anonymous"
+          ],
+          "query": [
+            {
+              "key": "scene",
+              "value": "LOGIN_FEEDBACK"
+            }
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [],
+              "description": "选择单个图片、MP4 或 MOV 文件"
+            }
+          ]
+        },
+        "description": "每个请求选择一个文件。成功后会将对象键追加到集合变量 anonymousFeedbackKeys，失败时保留已上传的键。 不传 Authorization。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"上传成功\", () => pm.expect(result.code).to.eql(0));",
+              "if (result.code === 0) {",
+              "  const file = result.data;",
+              "  const valid = !!file && typeof file.objectKey === \"string\" && file.objectKey.startsWith(\"feedback/login/\") && typeof file.url === \"string\" && file.url.startsWith(\"https://\") && file.url.endsWith(\"/\" + file.objectKey);",
+              "  pm.test(\"返回反馈对象键和对应的媒体地址\", () => pm.expect(valid).to.eql(true));",
+              "  if (valid) {",
+              "    const keys = JSON.parse(pm.collectionVariables.get(\"anonymousFeedbackKeys\") || \"[]\");",
+              "    keys.push(file.objectKey);",
+              "    pm.collectionVariables.set(\"anonymousFeedbackKeys\", JSON.stringify(keys));",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "未登录 · 提交带附件反馈",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Id",
+            "value": "{{deviceId}}",
+            "type": "text"
+          },
+          {
+            "key": "X-App-Version",
+            "value": "{{appVersion}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Platform",
+            "value": "{{platform}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{language}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Model",
+            "value": "{{deviceModel}}",
+            "type": "text",
+            "disabled": true
+          },
+          {
+            "key": "X-OS-Version",
+            "value": "{{osVersion}}",
+            "type": "text",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/app/feedback/submit-anonymous",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "app",
+            "feedback",
+            "submit-anonymous"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"issueType\": \"LOGIN_REGISTRATION\",\n  \"description\": \"登录后一直停留在登录页\",\n  \"whatsapp\": \"0012345678\",\n  \"objectKeys\": {{anonymousFeedbackKeys}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "从 anonymousFeedbackKeys 中按展示顺序选择 1 至 3 个已上传的键。多余的键可在集合变量中移除。提交成功后清空本次变量。 不传 Authorization。"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const keys = JSON.parse(pm.collectionVariables.get(\"anonymousFeedbackKeys\") || \"[]\");",
+              "if (!keys.length || keys.length > 3) throw new Error(\"提交带附件的反馈请选择 1 至 3 个对象键，纯文字请使用独立示例\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"业务请求成功\", () => pm.expect(result.code).to.eql(0));",
+              "if (result.code === 0) pm.collectionVariables.unset(\"anonymousFeedbackKeys\");",
+              "if (result.code === 0) pm.test(\"成功响应 data 为空\", () => pm.expect(result.data).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "未登录 · 提交纯文字反馈",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Id",
+            "value": "{{deviceId}}",
+            "type": "text"
+          },
+          {
+            "key": "X-App-Version",
+            "value": "{{appVersion}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Platform",
+            "value": "{{platform}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{language}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Model",
+            "value": "{{deviceModel}}",
+            "type": "text",
+            "disabled": true
+          },
+          {
+            "key": "X-OS-Version",
+            "value": "{{osVersion}}",
+            "type": "text",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/app/feedback/submit-anonymous",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "app",
+            "feedback",
+            "submit-anonymous"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"issueType\": \"LOGIN_REGISTRATION\",\n  \"description\": \"无法收到登录验证码\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "无需上传，直接提交问题类型和描述。请仅使用测试环境或本机。 不传 Authorization。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"业务请求成功\", () => pm.expect(result.code).to.eql(0));",
+              "if (result.code === 0) pm.test(\"成功响应 data 为空\", () => pm.expect(result.data).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "已登录 · 登录问题 · 上传单个附件",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "X-Device-Id",
+            "value": "{{deviceId}}",
+            "type": "text"
+          },
+          {
+            "key": "X-App-Version",
+            "value": "{{appVersion}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Platform",
+            "value": "{{platform}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{language}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Model",
+            "value": "{{deviceModel}}",
+            "type": "text",
+            "disabled": true
+          },
+          {
+            "key": "X-OS-Version",
+            "value": "{{osVersion}}",
+            "type": "text",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/app/media/images/upload-anonymous?scene=LOGIN_FEEDBACK",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "app",
+            "media",
+            "images",
+            "upload-anonymous"
+          ],
+          "query": [
+            {
+              "key": "scene",
+              "value": "LOGIN_FEEDBACK"
+            }
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [],
+              "description": "选择单个图片、MP4 或 MOV 文件"
+            }
+          ]
+        },
+        "description": "每个请求选择一个文件。成功后会将对象键追加到集合变量 anonymousFeedbackKeys，失败时保留已上传的键。 携带有效凭证记录当前账号。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"上传成功\", () => pm.expect(result.code).to.eql(0));",
+              "if (result.code === 0) {",
+              "  const file = result.data;",
+              "  const valid = !!file && typeof file.objectKey === \"string\" && file.objectKey.startsWith(\"feedback/login/\") && typeof file.url === \"string\" && file.url.startsWith(\"https://\") && file.url.endsWith(\"/\" + file.objectKey);",
+              "  pm.test(\"返回反馈对象键和对应的媒体地址\", () => pm.expect(valid).to.eql(true));",
+              "  if (valid) {",
+              "    const keys = JSON.parse(pm.collectionVariables.get(\"anonymousFeedbackKeys\") || \"[]\");",
+              "    keys.push(file.objectKey);",
+              "    pm.collectionVariables.set(\"anonymousFeedbackKeys\", JSON.stringify(keys));",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "已登录 · 登录问题 · 提交带附件反馈",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Id",
+            "value": "{{deviceId}}",
+            "type": "text"
+          },
+          {
+            "key": "X-App-Version",
+            "value": "{{appVersion}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Platform",
+            "value": "{{platform}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{language}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Model",
+            "value": "{{deviceModel}}",
+            "type": "text",
+            "disabled": true
+          },
+          {
+            "key": "X-OS-Version",
+            "value": "{{osVersion}}",
+            "type": "text",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/app/feedback/submit-anonymous",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "app",
+            "feedback",
+            "submit-anonymous"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"issueType\": \"LOGIN_REGISTRATION\",\n  \"description\": \"登录后一直停留在登录页\",\n  \"whatsapp\": \"0012345678\",\n  \"objectKeys\": {{anonymousFeedbackKeys}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "从 anonymousFeedbackKeys 中按展示顺序选择 1 至 3 个已上传的键。多余的键可在集合变量中移除。提交成功后清空本次变量。 携带有效凭证记录当前账号。"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const keys = JSON.parse(pm.collectionVariables.get(\"anonymousFeedbackKeys\") || \"[]\");",
+              "if (!keys.length || keys.length > 3) throw new Error(\"提交带附件的反馈请选择 1 至 3 个对象键，纯文字请使用独立示例\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"业务请求成功\", () => pm.expect(result.code).to.eql(0));",
+              "if (result.code === 0) pm.collectionVariables.unset(\"anonymousFeedbackKeys\");",
+              "if (result.code === 0) pm.test(\"成功响应 data 为空\", () => pm.expect(result.data).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "已登录 · 登录问题 · 提交纯文字反馈",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Id",
+            "value": "{{deviceId}}",
+            "type": "text"
+          },
+          {
+            "key": "X-App-Version",
+            "value": "{{appVersion}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Platform",
+            "value": "{{platform}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{language}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Model",
+            "value": "{{deviceModel}}",
+            "type": "text",
+            "disabled": true
+          },
+          {
+            "key": "X-OS-Version",
+            "value": "{{osVersion}}",
+            "type": "text",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/app/feedback/submit-anonymous",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "app",
+            "feedback",
+            "submit-anonymous"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"issueType\": \"LOGIN_REGISTRATION\",\n  \"description\": \"无法收到登录验证码\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "无需上传，直接提交问题类型和描述。请仅使用测试环境或本机。 携带有效凭证记录当前账号。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"业务请求成功\", () => pm.expect(result.code).to.eql(0));",
+              "if (result.code === 0) pm.test(\"成功响应 data 为空\", () => pm.expect(result.data).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "App · 查询问题类型",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "X-Device-Id",
+            "value": "{{deviceId}}",
+            "type": "text"
+          },
+          {
+            "key": "X-App-Version",
+            "value": "{{appVersion}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Platform",
+            "value": "{{platform}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{language}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Model",
+            "value": "{{deviceModel}}",
+            "type": "text",
+            "disabled": true
+          },
+          {
+            "key": "X-OS-Version",
+            "value": "{{osVersion}}",
+            "type": "text",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/app/feedback/issue-types",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "app",
+            "feedback",
+            "issue-types"
+          ]
+        },
+        "description": "无需请求体。按返回顺序展示 label，传递 issueType。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"校验类型代码、顺序和文案\", () => {",
+              "  pm.expect(result.code).to.eql(0);",
+              "  pm.expect(result.data).to.deep.eql([{\"issueType\": \"VOICE_ROOM\", \"label\": \"Voice Room\"}, {\"issueType\": \"CHAT\", \"label\": \"Chat\"}, {\"issueType\": \"RECHARGE\", \"label\": \"Recharge\"}, {\"issueType\": \"SECURITY\", \"label\": \"Security\"}, {\"issueType\": \"USER_EXPERIENCE\", \"label\": \"User Experience\"}, {\"issueType\": \"LAG_CRASH\", \"label\": \"Lag/App Crashes\"}, {\"issueType\": \"SUGGESTIONS\", \"label\": \"Suggestions\"}]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "App · 上传单个附件",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "X-Device-Id",
+            "value": "{{deviceId}}",
+            "type": "text"
+          },
+          {
+            "key": "X-App-Version",
+            "value": "{{appVersion}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Platform",
+            "value": "{{platform}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{language}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Model",
+            "value": "{{deviceModel}}",
+            "type": "text",
+            "disabled": true
+          },
+          {
+            "key": "X-OS-Version",
+            "value": "{{osVersion}}",
+            "type": "text",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/app/media/images/upload?scene=FEEDBACK",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "app",
+            "media",
+            "images",
+            "upload"
+          ],
+          "query": [
+            {
+              "key": "scene",
+              "value": "FEEDBACK"
+            }
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [],
+              "description": "选择单个图片、MP4 或 MOV 文件"
+            }
+          ]
+        },
+        "description": "每个请求选择一个文件。成功后会将对象键追加到集合变量 feedbackKeys，失败时保留已上传的键。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"上传成功\", () => pm.expect(result.code).to.eql(0));",
+              "if (result.code === 0) {",
+              "  const file = result.data;",
+              "  const valid = !!file && typeof file.objectKey === \"string\" && file.objectKey.startsWith(\"feedback/\") && typeof file.url === \"string\" && file.url.startsWith(\"https://\") && file.url.endsWith(\"/\" + file.objectKey);",
+              "  pm.test(\"返回反馈对象键和对应的媒体地址\", () => pm.expect(valid).to.eql(true));",
+              "  if (valid) {",
+              "    const keys = JSON.parse(pm.collectionVariables.get(\"feedbackKeys\") || \"[]\");",
+              "    keys.push(file.objectKey);",
+              "    pm.collectionVariables.set(\"feedbackKeys\", JSON.stringify(keys));",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "App · 提交带附件反馈",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Id",
+            "value": "{{deviceId}}",
+            "type": "text"
+          },
+          {
+            "key": "X-App-Version",
+            "value": "{{appVersion}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Platform",
+            "value": "{{platform}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{language}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Model",
+            "value": "{{deviceModel}}",
+            "type": "text",
+            "disabled": true
+          },
+          {
+            "key": "X-OS-Version",
+            "value": "{{osVersion}}",
+            "type": "text",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/app/feedback/submit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "app",
+            "feedback",
+            "submit"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"issueType\": \"VOICE_ROOM\",\n  \"description\": \"进房后听不到声音\",\n  \"whatsapp\": \"0012345678\",\n  \"objectKeys\": {{feedbackKeys}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "从 feedbackKeys 中按展示顺序选择 1 至 3 个已上传的键。多余的键可在集合变量中移除。提交成功后清空本次变量。"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const keys = JSON.parse(pm.collectionVariables.get(\"feedbackKeys\") || \"[]\");",
+              "if (!keys.length || keys.length > 3) throw new Error(\"提交带附件的反馈请选择 1 至 3 个对象键，纯文字请使用独立示例\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"业务请求成功\", () => pm.expect(result.code).to.eql(0));",
+              "if (result.code === 0) pm.collectionVariables.unset(\"feedbackKeys\");",
+              "if (result.code === 0) pm.test(\"成功响应 data 为空\", () => pm.expect(result.data).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "App · 提交纯文字反馈",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Id",
+            "value": "{{deviceId}}",
+            "type": "text"
+          },
+          {
+            "key": "X-App-Version",
+            "value": "{{appVersion}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Platform",
+            "value": "{{platform}}",
+            "type": "text"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "{{language}}",
+            "type": "text"
+          },
+          {
+            "key": "X-Device-Model",
+            "value": "{{deviceModel}}",
+            "type": "text",
+            "disabled": true
+          },
+          {
+            "key": "X-OS-Version",
+            "value": "{{osVersion}}",
+            "type": "text",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/app/feedback/submit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "app",
+            "feedback",
+            "submit"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"issueType\": \"SUGGESTIONS\",\n  \"description\": \"希望增加夜间模式\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "无需上传，直接提交问题类型和描述。请仅使用测试环境或本机。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"业务请求成功\", () => pm.expect(result.code).to.eql(0));",
+              "if (result.code === 0) pm.test(\"成功响应 data 为空\", () => pm.expect(result.data).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "后台 · 查询问题类型",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [],
+        "url": {
+          "raw": "{{adminBaseUrl}}/admin/user/feedback/issue-types",
+          "host": [
+            "{{adminBaseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "user",
+            "feedback",
+            "issue-types"
+          ]
+        },
+        "description": "无需请求体。按返回顺序展示 label，传递 issueType。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"校验类型代码、顺序和文案\", () => {",
+              "  pm.expect(result.code).to.eql(0);",
+              "  pm.expect(result.data).to.deep.eql([{\"issueType\": \"LOGIN_REGISTRATION\", \"label\": \"登录与注册\"}, {\"issueType\": \"VOICE_ROOM\", \"label\": \"语音房\"}, {\"issueType\": \"CHAT\", \"label\": \"聊天\"}, {\"issueType\": \"RECHARGE\", \"label\": \"充值\"}, {\"issueType\": \"SECURITY\", \"label\": \"账号安全\"}, {\"issueType\": \"USER_EXPERIENCE\", \"label\": \"使用体验\"}, {\"issueType\": \"LAG_CRASH\", \"label\": \"卡顿或闪退\"}, {\"issueType\": \"SUGGESTIONS\", \"label\": \"意见建议\"}]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "后台 · 查看反馈",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{adminBaseUrl}}/admin/user/feedback/list",
+          "host": [
+            "{{adminBaseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "user",
+            "feedback",
+            "list"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"page\":1,\"size\":20}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "使用具有 user:feedback:list 权限的后台账号，查询第一页。附件与其他媒体使用相同的展示地址。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"业务请求成功\", () => pm.expect(result.code).to.eql(0));",
+              "if (result.code === 0) {",
+              "  const page = result.data;",
+              "  const clientFields = [\"appVersion\", \"platform\", \"deviceModel\", \"osVersion\", \"language\"];",
+              "  pm.test(\"客户端环境允许为空，不展示设备号\", () => pm.expect(page.items.every(row =>",
+              "    !(\"deviceId\" in row) && clientFields.every(key => row[key] == null || typeof row[key] === \"string\"))).to.eql(true));",
+              "  pm.test(\"返回有效分页\", () => pm.expect(Array.isArray(page.items) && page.total >= 0 && page.page >= 1 && page.size >= 1 && page.size <= 100).to.eql(true));",
+              "  pm.test(\"附件只返回媒体地址数组\", () => pm.expect(page.items.every(row => Array.isArray(row.urlList) && row.urlList.length <= 3 &&",
+              "    !(\"attachments\" in row) && !(\"objectKeys\" in row) && row.urlList.every(url => typeof url === \"string\" && url.startsWith(\"https://\")))).to.eql(true));",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "后台 · 按问题类型筛选",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{adminBaseUrl}}/admin/user/feedback/list",
+          "host": [
+            "{{adminBaseUrl}}"
+          ],
+          "path": [
+            "admin",
+            "user",
+            "feedback",
+            "list"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"page\": 1,\n  \"size\": 20,\n  \"issueType\": \"VOICE_ROOM\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "issueType 使用提交时的问题类型代码，移除此字段可查询全部反馈。"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"业务请求成功\", () => pm.expect(result.code).to.eql(0));",
+              "if (result.code === 0) {",
+              "  const page = result.data;",
+              "  const clientFields = [\"appVersion\", \"platform\", \"deviceModel\", \"osVersion\", \"language\"];",
+              "  pm.test(\"客户端环境允许为空，不展示设备号\", () => pm.expect(page.items.every(row =>",
+              "    !(\"deviceId\" in row) && clientFields.every(key => row[key] == null || typeof row[key] === \"string\"))).to.eql(true));",
+              "  pm.test(\"返回有效分页\", () => pm.expect(Array.isArray(page.items) && page.total >= 0 && page.page >= 1 && page.size >= 1 && page.size <= 100).to.eql(true));",
+              "  pm.test(\"附件只返回媒体地址数组\", () => pm.expect(page.items.every(row => Array.isArray(row.urlList) && row.urlList.length <= 3 &&",
+              "    !(\"attachments\" in row) && !(\"objectKeys\" in row) && row.urlList.every(url => typeof url === \"string\" && url.startsWith(\"https://\")))).to.eql(true));",
+              "  pm.test(\"按问题类型筛选\", () => pm.expect(page.items.every(row => row.issueType === JSON.parse(pm.request.body.raw).issueType)).to.eql(true));",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

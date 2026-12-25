@@ -2,15 +2,19 @@
 
 基础地址是 `/app`。下面的路径已经包含这一层，不要再加一次。
 
-除健康检查外，每个请求都带：
+在公共网络层统一设置以下请求头，登录、刷新和免登录业务接口同样需要设备信息。健康检查和文档路径除外。
 
 | 头 | 必填 | 说明 |
 |---|---|---|
 | X-Device-Id | 是 | 设备号，1 到 128 个字符 |
 | X-App-Version | 是 | 版本，例如 `1.0.0` |
 | X-Platform | 是 | `IOS` 或 `ANDROID` |
+| X-Device-Model | 否 | 手机机型，最多 128 个字符，例如 `iPhone 15 Pro`、`SM-S928B` |
+| X-OS-Version | 否 | 操作系统版本，最多 32 个字符，例如 `18.2.1`、`15` |
 | Accept-Language | 是 | 语言，例如 `ar`、`en` |
 | Authorization | 登录和刷新不带 | `Bearer {accessToken}` |
+
+机型和系统版本可分别上报。省略或仅含空白时按未上报处理，有值时去除首尾空白后校验长度。缺少必填头或值不合法返回 HTTP 400，业务码 `40000`。
 
 不要把凭证放进 URL。Refresh Token 只放在刷新接口的请求体里。
 
@@ -90,7 +94,7 @@ flowchart TD
 
 登录后按 `account.accountType` 区分 `GUEST` 和 `REGULAR`。游客保留业务登录，跳过 Chat SDK 登录。`40316` 仅提示使用正式账号，不刷新凭证。详见[游客权限对接](guest-permissions.md)。
 
-登录、当前账号和其他用户主页统一使用 `avatarUrl`、`backgroundUrl`。提交新图后先显示默认图，机审通过后即可显示原图。人工通过可以纠正机审拒绝，人工拒绝后恢复默认图。人工已定案时后到的机审只留档。未配置默认图时使用客户端占位图。
+登录、当前账号和其他用户主页统一使用 `avatarUrl`、`backgroundUrl`。待审时本人看最新原图，其他人看上一张仍通过的图或默认图。本人响应增加可选的 `avatarKey`、`backgroundKey`、`avatarReviewStatus`、`backgroundReviewStatus`，详见[图片审核展示](image-review.md)。人工通过可以纠正机审拒绝，人工拒绝后恢复默认图。人工已定案时后到的机审只留档。未配置默认图时使用客户端占位图。
 
 审核通过不推送。重新获取资料时以响应地址为准，上传预览不能覆盖业务返回值。只改其他字段时省略图片键，传空串仍表示清图并取消该场景未完成的申请。
 
@@ -101,6 +105,44 @@ flowchart TD
 `Authorization` 标识登录身份。`X-Room-Session-Id` 取自[进房接口](room-members.md)返回的 `sessionId`，只用于对应房间会话。刷新 Access Token 时保留有效的房间会话和长连接。重试原请求时保留原房间会话头和进房请求编号，避免切房后给旧操作换上新会话。
 
 退出登录、注销、被顶号或账号封禁时退出 RTC，清理该次登录的房间状态并关闭长连接。`40311` 至 `40314` 是房间业务错误，不触发登录刷新。需要核对在房状态时请求 `GET /app/room/current`。
+
+## 第三方账号绑定与解绑
+
+账号设置页仅对正式账号（`REGULAR`）开放。三个接口均使用公共请求头和当前 Voice 的 `Authorization`。`account.loginMethod` 表示首次注册方式，当前绑定状态由下方查询接口提供。请勿在设置页调用 `/app/auth/login` 进行绑定，以免切换账号或自动注册。
+
+| 操作 | POST 路径 | JSON 请求体 |
+|---|---|---|
+| 进入设置页或写入成功后查询 | `/app/auth/identity/list` | `{}` |
+| 关联平台授权的身份 | `/app/auth/identity/bind` | `{"method":"APPLE","identityToken":"本次平台授权凭证"}` |
+| 确认解绑 | `/app/auth/identity/unbind` | `{"method":"GOOGLE"}` |
+
+查询按 Google、Facebook、Apple 固定顺序返回三个平台。以下示例中 Google 是唯一可用的登录方式。
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": [
+    { "method": "GOOGLE", "bound": true, "canUnbind": false },
+    { "method": "FACEBOOK", "bound": false, "canUnbind": false },
+    { "method": "APPLE", "bound": false, "canUnbind": false }
+  ]
+}
+```
+
+- `bound=false` 显示 Not Linked。点击后调用所选平台的授权 SDK，成功后向绑定接口提交与登录相同类型的凭证。取消授权时保留当前页面，无需请求。无需传用户号、邮箱或平台用户号。
+- `bound=true` 且 `canUnbind=true` 展示 Unlink。点击后提示“解绑后将无法通过该平台登录当前账号”，确认后再提交。`canUnbind=false` 时禁止解绑最后一个平台。
+- 同一平台最多绑定一个身份，每个身份只能属于一个 Voice 用户。相同身份重复绑定、对已解绑的平台再次解绑均成功。被其他用户占用时不能转移或合并账号。
+- 两个写接口成功均为 `code=0`、`data=null`。保留当前账号、两张 Voice 凭证、房间与 IM 会话，重新查询绑定状态。操作过程中禁用重复点击，切换账号后丢弃旧账号尚未提交的授权结果。
+- 可以解绑首次注册或本次登录的平台。后续使用任一仍绑定的平台均可登录同一账号。已解绑的身份可重新绑定，如仍未被绑定，使用它调用普通登录接口会按现有规则尝试注册新账号。
+
+## 注销账号
+
+`POST /app/auth/cancel` 使用当前登录凭证和公共请求头，无请求体。成功时 `code=0`、`data=null`。仅在用户主动确认注销账号时调用。日常退出登录仍用 `POST /app/auth/logout`。
+
+注销后立即解散本人拥有的房间，即使已有解散申请也无需等待审核。系统移除本人在其他房间的管理员身份、本人关注的房间、双向用户关注与好友关系，重算关联用户的关注、粉丝及好友数。全部第三方绑定解除，原用户号不回收。
+
+客户端退出 RTC 和 IM，关闭 WS，清理两种凭证、房间会话、关系名单及该账号的红点，返回登录页。其他房间成员按已有 `ROOM_DISSOLVED` 流程退房。注销后不再用原凭证刷新或自动重连。
 
 ## 当前账号
 
@@ -154,7 +196,8 @@ HTTP 和 WebSocket 重连共用一个刷新任务。保存成功响应前，确�
 
 | 字段 | 取值 |
 |---|---|
-| method、loginMethod | `FACEBOOK`、`GOOGLE`、`APPLE`、`GUEST` |
+| 登录 method、首次注册 loginMethod | `FACEBOOK`、`GOOGLE`、`APPLE`、`GUEST` |
+| 绑定与解绑 method | `GOOGLE`、`FACEBOOK`、`APPLE` |
 | accountType | `GUEST`、`REGULAR` |
 | status | `INCOMPLETE`、`NORMAL`、`BANNED`、`CANCELLED` |
 | X-Platform | `IOS`、`ANDROID` |
@@ -166,7 +209,7 @@ HTTP 和 WebSocket 重连共用一个刷新任务。保存成功响应前，确�
 | code | 下一步 |
 |---|---|
 | 40000 | 修正请求参数 |
-| 40101 | 平台身份校验失败，留在登录页 |
+| 40101 | 平台授权无效或登录期间绑定已变更，重新授权。绑定失败时保留当前 Voice 登录 |
 | 40102 | 未带 Access Token，去登录 |
 | 40103 | Access Token 无效或过期，刷新一次 |
 | 40104 | Refresh Token 无效或过期，清凭证并登录 |
@@ -175,8 +218,12 @@ HTTP 和 WebSocket 重连共用一个刷新任务。保存成功响应前，确�
 | 40301 | 账号已封禁，不要刷新 |
 | 40302 | 当前设备已达到注册上限 |
 | 40303 | 当前 IP 已达到注册上限 |
+| 40316 | 游客不能管理第三方账号，保留登录状态 |
 | 40901 | 稍后重试，不要清凭证 |
 | 40906 | 刷新结果已被更新，保留最新凭证，不再重试旧凭证 |
+| 40907 | 当前平台已绑定另一身份，刷新列表，提示先解绑原身份 |
+| 40908 | 该第三方账号已绑定其他 Voice 用户，提示更换第三方账号，不切换登录 |
+| 40909 | 至少保留一个登录方式，刷新绑定列表 |
 | 42900 | 刷新太频繁，稍后重试，不要清凭证 |
 | 50300 | 登录暂时不可用，稍后重试，不要清凭证 |
 

@@ -51,7 +51,7 @@ class ReportControllerTest {
         account.setUserId("01234567");
         account.setAccountType(AccountType.GUEST.name());
         LoginContext.set(account);
-        ClientContext.set(new ClientHeaders.Value("device", "1", "IOS", "zh-CN"));
+        ClientContext.set(new ClientHeaders.Value("device", "1", "IOS", "zh-CN", "iPhone 15 Pro", "18.2.1"));
     }
 
     /** 避免请求上下文污染其他测试。 */
@@ -89,7 +89,7 @@ class ReportControllerTest {
         mvc.perform(post("/report/reason-types")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(10))
                 .andExpect(jsonPath("$.data[9].label").value("其他"));
-        ClientContext.set(new ClientHeaders.Value("device", "1", "IOS", "en"));
+        ClientContext.set(new ClientHeaders.Value("device", "1", "IOS", "en", "iPhone 15 Pro", "18.2.1"));
         mvc.perform(post("/report/reason-types")).andExpect(jsonPath("$.data[9].reasonType").value("OTHER"))
                 .andExpect(jsonPath("$.data[9].label").value("Other"));
     }

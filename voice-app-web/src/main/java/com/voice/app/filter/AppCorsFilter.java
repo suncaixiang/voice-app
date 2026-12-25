@@ -1,6 +1,7 @@
 package com.voice.app.filter;
 
 import com.voice.app.config.WebProperties;
+import com.voice.app.context.ClientHeaders;
 import com.voice.infrastructure.web.RequestIds;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -24,7 +25,10 @@ import java.util.List;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class AppCorsFilter extends OncePerRequestFilter {
-    static final String ALLOW_HEADERS = "Content-Type,Authorization,Accept-Language,X-Device-Id,X-App-Version,X-Platform,X-Request-Id,X-Room-Session-Id";
+    /** 允许浏览器发送和 App 一致的客户端信息。 */
+    static final String ALLOW_HEADERS = String.join(",", "Content-Type", "Authorization", ClientHeaders.LANGUAGE,
+            ClientHeaders.DEVICE_ID, ClientHeaders.APP_VERSION, ClientHeaders.PLATFORM,
+            ClientHeaders.DEVICE_MODEL, ClientHeaders.OS_VERSION, "X-Request-Id", "X-Room-Session-Id");
     static final String ALLOW_METHODS = "GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS";
 
     private final List<String> origins;

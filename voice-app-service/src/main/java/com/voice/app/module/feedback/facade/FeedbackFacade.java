@@ -1,5 +1,6 @@
 package com.voice.app.module.feedback.facade;
 
+import com.voice.app.context.ClientContext;
 import com.voice.app.context.LoginContext;
 import com.voice.app.module.feedback.model.request.SubmitFeedbackDTO;
 import com.voice.app.module.feedback.model.response.FeedbackIssueTypeVO;
@@ -53,6 +54,14 @@ public class FeedbackFacade {
         // 覆盖表单值，只使用服务端确认的用户号和规范化后的类型。
         command.setUserId(userId);
         command.setIssueType(type);
+        // 使用提交当次的客户端环境，登录前的反馈也能保留排查信息。
+        command.setAppVersion(ClientContext.appVersion());
+        command.setPlatform(ClientContext.platform());
+        command.setDeviceModel(ClientContext.deviceModel());
+        command.setOsVersion(ClientContext.osVersion());
+        // 语言标签可包含多个子标签，超出列宽时仅保留完整的前缀，不影响原有请求头规则。
+        String language = ClientContext.language();
+        command.setLanguage(language.length() <= 32 ? language : language.substring(0, language.lastIndexOf('-', 32)));
         feedback.submit(command);
     }
 

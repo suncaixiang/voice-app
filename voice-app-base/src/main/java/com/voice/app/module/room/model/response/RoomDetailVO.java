@@ -1,6 +1,7 @@
 package com.voice.app.module.room.model.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDateTime;
 
 /**
  * 房间公开资料，密码房只展示准入方式。
@@ -18,8 +19,8 @@ public record RoomDetailVO(
         /** 房间名称。 */
         @Schema(description = "房间名称", example = "Night Talk")
         String roomName,
-        /** 已过审封面地址。 */
-        @Schema(description = "封面地址，未过审时返回后台默认封面。空时使用客户端默认图")
+        /** 当前查看人可见的封面地址。 */
+        @Schema(description = "封面待审时仅提交人可见新图，其他人看旧图或默认图。空时使用客户端默认图")
         String coverUrl,
         /** 有权查看的封面对象键，编辑时原样回传。 */
         String coverKey,
@@ -47,6 +48,16 @@ public record RoomDetailVO(
         String seatMode,
         /** 排麦批准方式。 */
         @Schema(description = "排麦批准方式", allowableValues = {"AUTO", "MANUAL"})
-        String queueMode
+        String queueMode,
+        /** 仅房主有申请时可见。 */
+        @Schema(description = "最近一次解散申请状态，未申请或非房主为空", allowableValues = {"PENDING", "REJECTED"})
+        String dissolveReviewStatus,
+        /** 待审核时的自动解散时间。 */
+        @Schema(description = "仅房主待审时返回的到期时间，UTC+3")
+        LocalDateTime dissolveExpireTime,
+        /** 仅当前封面提交人可见。 */
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        @Schema(allowableValues = {"PENDING", "PASSED", "REJECTED"})
+        String coverReviewStatus
 ) {
 }

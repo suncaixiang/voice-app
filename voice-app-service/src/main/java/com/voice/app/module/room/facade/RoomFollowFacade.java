@@ -1,5 +1,7 @@
 package com.voice.app.module.room.facade;
 
+import com.voice.app.module.user.facade.AvatarUrls;
+
 import com.voice.app.context.LoginContext;
 import com.voice.app.module.room.assembler.RoomAssembler;
 import com.voice.app.module.room.model.request.FollowRoomDTO;
@@ -25,6 +27,9 @@ public class RoomFollowFacade {
     /** 对象键拼公开地址。 */
     @Resource
     private MediaStorageService storage;
+    /** 按当前查看人批量选择头像地址。 */
+    @Resource
+    private AvatarUrls avatars;
 
     /**
      * 关注一间未解散的房间。已关注仍成功。
@@ -65,8 +70,7 @@ public class RoomFollowFacade {
      */
     public RoomFollowerListVO followers(RoomFollowerQuery query) {
         // 房间号缺失留给 Core。分页空值在 listQuery 里保持默认。
-        return RoomAssembler.followers(
-                follows.listFollowers(query == null ? null : query.getRoomNo(), RoomAssembler.listQuery(query)),
-                storage::publicUrl);
+        var page = follows.listFollowers(query == null ? null : query.getRoomNo(), RoomAssembler.listQuery(query));
+        return RoomAssembler.followers(page, avatars.forPage(page.items(), row -> row.getUserId(), row -> row.getAvatarKey()));
     }
 }

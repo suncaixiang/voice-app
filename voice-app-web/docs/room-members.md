@@ -24,7 +24,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 | POST | `/app/room/admins` | 全部管理员，含离线 |
 | POST | `/app/room/admin/add` | 房主添加管理员 |
 | POST | `/app/room/admin/remove` | 房主取消管理员 |
-| POST | `/app/room/dissolve` | 已确认在本房的正式账号房主解散房间，见[房间资料](room.md) |
+| POST | `/app/room/dissolve` | 已确认在本房的正式账号房主[申请解散房间](room-dissolve.md) |
 
 ## 房间密码
 
@@ -74,7 +74,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 4. RTC 凭证有效 300 秒，续签时向同房 `POST /app/room/join` 携带已确认的房间会话头。过期或跨房时拒绝续签。
 5. `POST /app/room/leave` 的请求体只有 `roomNo`，房间会话头必填。过期会话退出无副作用。确认和退出均不再从请求体读取 `sessionId`。
 6. `/members`、`/admins`、`/admin/add`、`/admin/remove` 均要求已确认的房间会话头，服务端从会话确定房间。旧客户端若传 `roomNo`，必须匹配当前房间。后两项仅允许正常正式账号的房主操作。
-7. `POST /app/room/dissolve` 仅限已确认在本房的房主。必须携带房间会话头及请求体 `{"roomNo":"4829173"}`。解散成功后清除本房会话。
+7. `POST /app/room/dissolve` 仅限已确认在本房的房主。必须携带房间会话头及请求体 `{"roomNo":"4829173"}`。提交申请后保持在房。收到当前房间的 `ROOM_DISSOLVED` 或恢复时确认已不在房，再清理该房间会话。
 
 以下为申请进房成功时的 `data`。`join/confirm` 和 `current` 不签发 RTC 凭证，不要用它们的空字段覆盖已保存的 RTC 参数。`current` 的 `data` 为空表示当前登录没有已确认的房间。恢复时需要新凭证，可使用返回的房间号和会话头向同房续签。
 

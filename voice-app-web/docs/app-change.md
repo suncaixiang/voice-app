@@ -1,5 +1,14 @@
 # App 本次改动
 
+## 敏感词全量同步与账号注销
+
+- 登录或恢复登录后调用 `POST /app/sensitive-words/list`。WS 收到 `sensitive_words_changed` 或重连成功后重新拉取，成功用整个数组替换本地词库。详见[敏感词对接](sensitive-words.md)。
+- `POST /app/auth/cancel` 参数保持不变。成功后清理当前账号的凭证、IM、RTC、房间及关系数据。房主注销会直接解散房间，其他成员沿用 `ROOM_DISSOLVED`。详见[注销账号](token-auth.md#注销账号)。
+
+## 公共请求头与反馈
+
+所有 App 业务请求均可选传 `X-Device-Model`（手机机型，最多 128 个字符）和 `X-OS-Version`（操作系统版本，最多 32 个字符）。两项独立选填，缺失或空白不影响请求，超长返回 `40000`。提交反馈时只记录已上报的值。详见[公共请求头](token-auth.md)和[反馈对接](feedback.md)。反馈提交表单与响应保持不变。
+
 ## 举报
 
 见[举报接入文档](report.md)。登录后查询原因、使用 `REPORT` 上传免审证据并提交举报。请同步接入系统回执的保存、去重和确认。
@@ -38,7 +47,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 运营后台仍是页码分页，不要把游标约定套到 `/admin`。
 
-**2026-12-16** 的进退房、成员名单、管理员和解散见[三端联调清单](frontend-2026-12-16.md)与[房间会话约定](room-members.md)。房间号 `roomNo` 是 7 位字符串，保留前导零。
+**2026-12-16** 的进退房、成员名单和管理员见[三端联调清单](frontend-2026-12-16.md)与[房间会话约定](room-members.md)。房间号 `roomNo` 是 7 位字符串，保留前导零。
 
 普通业务帧使用 `type`。房间广播使用大写 `eventType`，按 `roomNo` 和数字 `version` 去重。关注和红点通知按字符串 `eventId` 去重。完整示例见[长连接协议](../../../voice-websocket/docs/ws-presence-client.md)。
 
@@ -161,12 +170,13 @@ GET 把同样字段放在 query：`?size=20`，下一页再加 `cursor=`。
 | 方法 | 路径 | 登录 | 作用 |
 |---|---|---|---|
 | POST | `/app/room/create` | 要 | 创建房间。一人一间，解散后也不能再创建 |
+| POST | `/app/room/track` | 要 | [个人主页 Track](room.md#个人主页-track)，传 `userId`，有 `roomNo` 时按原流程进房，`data` 为空不跳转 |
 | POST | `/app/room/detail/{roomNo}` | 要 | 按房间号查询公开资料，无需进房 |
 | POST | `/app/room/list` | 要 | 首页和发现页共用的房间列表，可按国家筛选 |
 | POST | `/app/room/online` | 要 | 随机展示至少一人在线的房间 |
 | POST | `/app/room/backgrounds` | 要 | 启用中的背景图 |
 | POST | `/app/room/background/set` | 要 | 房主、管理员[更换当前房间背景图](room.md#更换房间背景图) |
-| POST | `/app/room/dissolve` | 要 | 仅已确认在本房的房主可解散 |
+| POST | `/app/room/dissolve` | 要 | 已确认在本房的房主可[申请解散](room-dissolve.md) |
 | POST | `/app/room/follow` | 要 | 关注房间。已关注仍成功 |
 | POST | `/app/room/unfollow` | 要 | 取消关注。没关注过也成功 |
 | POST | `/app/room/following` | 要 | 我关注的未解散房间 |
@@ -183,7 +193,7 @@ GET 把同样字段放在 query：`?size=20`，下一页再加 `cursor=`。
 | POST | `/app/room/admin/remove` | 要 | 取消管理员 |
 | POST | `/app/media/images/upload?scene=ROOM_COVER` | 要 | 上传房间封面，拿到 `objectKey` 再创建 |
 
-房间确认、退出、续签、解散、修改密码、更换背景图、成员和管理员接口使用 `X-Room-Session-Id` 请求头。新进房和切房不要携带旧会话。成员和管理员操作由会话确定房间，管理员名单无需请求体，增删只传 `userId`。详见[房间会话约定](room-members.md)。
+房间确认、退出、续签、申请解散、修改密码、更换背景图、成员和管理员接口使用 `X-Room-Session-Id` 请求头。新进房和切房不要携带旧会话。成员和管理员操作由会话确定房间，管理员名单无需请求体，增删只传 `userId`。详见[房间会话约定](room-members.md)。
 
 同一次进房重试复用 `X-Request-Id`。RTC 连通后再确认，确认前不计在线。恢复时先请求 `GET /app/room/current`。收到当前房间的 `ROOM_DISSOLVED` 或确认当前已不在房时，退出 RTC 并清理对应会话和名单。
 
@@ -204,7 +214,7 @@ GET 把同样字段放在 query：`?size=20`，下一页再加 `cursor=`。
 
 `roomName`、`coverKey` 必填。房间名 4 到 30 个字符。`backgroundKey`、`introduction` 可空。简介最多 200 个字符。屏蔽词会换成 `**`。
 
-封面先走上传接口 `scene=ROOM_COVER`。机审通过即可展示原图，人工结论优先。未通过时 `coverUrl` 返回后台默认封面，未配置时为空，客户端使用本地占位图。审核通过不推送，刷新时以接口返回值为准。背景从图库接口选 `objectKey`。未选时 `backgroundUrl` 为空。
+封面先走上传接口 `scene=ROOM_COVER`。机审通过即可展示原图，人工结论优先。待审时仅提交人看新图，其他人看旧图或默认图。拒绝后统一显示默认图。公开封面变化沿用 `ROOM_INFO_CHANGED`，详见[图片审核展示](image-review.md)。背景从图库接口选 `objectKey`。未选时 `backgroundUrl` 为空。
 
 创建成功仅返回房间号，读取 `data.roomNo`，保留前导零。封面、背景等展示字段以查询结果为准。
 
@@ -234,10 +244,13 @@ POST /app/room/detail/0123456
   "accessType": "PASSWORD",
   "seatCount": 12,
   "seatMode": "QUEUE",
-  "queueMode": "AUTO"
+  "queueMode": "AUTO",
+  "dissolveReviewStatus": "PENDING",
+  "dissolveExpireTime": "2026-12-27T10:00:00"
 }
 ```
 
+- `dissolveReviewStatus` 仅房主可见，未申请时为空，待审为 `PENDING`，被拒绝为 `REJECTED`。仅待审时有 `dissolveExpireTime`，按 UTC+3 解析。详见[解散申请](room-dissolve.md)。
 - `accessType` 为 `OPEN` 或 `PASSWORD`。密码房仅在进房时校验密码，详情不返回密码。
 - 封面未过审时使用默认封面。封面或背景地址为空时使用客户端占位图。
 - `seatCount` 为麦位数，`seatMode` 为 `FREE` 或 `QUEUE`，`queueMode` 为 `AUTO` 或 `MANUAL`。
@@ -282,7 +295,7 @@ POST /app/room/detail/0123456
 | 卡片字段 | 展示约定 |
 |---|---|
 | `roomNo`、`roomName` | 7 位字符串房间号和房间名称。点击卡片时用原始 `roomNo` 申请进房，保留前导零。 |
-| `coverUrl` | 公开封面地址。待审或拒绝时使用运营默认图，地址为空时展示本地占位图。 |
+| `coverUrl` | 按查看人返回的封面地址，地址为空时展示本地占位图。 |
 | `onlineCount` | 已确认在房的人数。未确认的申请不计入，心跳超时后随成员清理更新。空房为 `0`。 |
 | `onlineAvatarUrls` | 按进房顺序取前 9 位成员的公开头像地址。缺图、账号不可展示或心跳已过期时跳过，无图返回 `[]`。客户端同时展示最多 3 张，按有效地址数量决定是否轮播。 |
 | `countryCode`、`countryFlagUrl` | 房间所属国家的两位代码和国旗图片公开地址。直接使用 `countryFlagUrl` 展示国旗，无需再请求国家列表。国家停用、未匹配或缺图时地址为 `null`，隐藏国旗，保留国家代码。 |
@@ -326,11 +339,7 @@ POST /app/room/detail/0123456
 
 ### 解散
 
-`POST /app/room/dissolve`。房主须已确认进入本房，并携带 `X-Room-Session-Id`。请求体的 `roomNo` 必须与会话一致。未进房、会话失效、房间不匹配或权限不足分别返回 `40311`、`40312`、`40313`、`40314`。成功后 `data` 为 `null`。之后再创建返回 `40903`，除非后台代建。
-
-```json
-{ "roomNo": "4829173" }
-```
+`POST /app/room/dissolve` 只提交申请，成功后保留 RTC、浮窗和房间会话。房主通过房间详情查看申请状态。仅在审核通过、满 48 小时仍未处理或运营直接解散后，成员才收到 `ROOM_DISSOLVED` 并清理对应房间。请求头、字段和错误码见[房间解散申请对接](room-dissolve.md)。
 
 ### 关注房间
 
@@ -384,5 +393,6 @@ POST /app/room/detail/0123456
 | 40301 | 403 | 自己已封禁，不能新关注房间 |
 | 40310 | 403 | 自己资料未完成，去完善资料 |
 | 40400 | 404 | 房间不存在或已解散。取关时房间不存在仍成功 |
+| 40900 | 409 | 已有待审解散申请，刷新房间详情 |
 | 40903 | 409 | 已经创建过房间（含已解散），不能再创建 |
 | 50304 | 503 | 房间服务暂不可用。列表保留现有数据和游标，稍后重试 |

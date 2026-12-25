@@ -18,8 +18,8 @@ public class RoomInfoDTO extends AbstractObject {
     private @NotBlank @Pattern(regexp = "[0-9]{7}") String roomNo;
     /** 房间名称。 */
     private @NotBlank String roomName;
-    /** 封面对象键。 */
-    private @NotBlank String coverKey;
+    /** 换图时传新对象键。不传保留当前提交，首次设置封面必填。 */
+    private String coverKey;
     /** 简介，空值清除。 */
     private String introduction;
     /** 公告，空值清除。 */

@@ -23,7 +23,7 @@ final class MomentAssembler {
     /**
      * 对象键换成公开地址。删除人字段不回传。
      */
-    static MomentVO view(MomentView item, boolean online, Function<String, String> url) {
+    static MomentVO view(MomentView item, boolean online, String avatarUrl, Function<String, String> url) {
         List<MomentImageVO> images = new ArrayList<>();
         // 没有图片列表时按无图，不给客户端塞 null。
         if (item.getImages() != null) {
@@ -34,7 +34,7 @@ final class MomentAssembler {
         }
         // 普通展示字段同名复制，图片泛型不同，必须替换为客户端模型并补上公开地址。
         MomentVO view = item.clone(MomentVO.class);
-        view.setAvatarUrl(url.apply(item.getAvatarKey()));
+        view.setAvatarUrl(avatarUrl);
         view.setOnline(online);
         // Core 未填时按不能关注，避免客户端把 null 当成可以关注。
         view.setFollowable(Boolean.TRUE.equals(item.getFollowable()));
@@ -49,10 +49,10 @@ final class MomentAssembler {
     /**
      * 评论给客户端看的字段。删除人不回传。
      */
-    static MomentCommentVO commentView(MomentCommentView item, Function<String, String> url) {
+    static MomentCommentVO commentView(MomentCommentView item, String avatarUrl) {
         // 删除人可能是后台账号主键，和 8 位用户号混在一起会让客户端认错人。
         return new MomentCommentVO(item.getId(), item.getUserId(), item.getNickname(),
-                url.apply(item.getAvatarKey()), item.getContent(), item.getParentId(),
+                avatarUrl, item.getContent(), item.getParentId(),
                 item.getReplyToUserId(), item.getCreated());
     }
 }

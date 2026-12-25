@@ -44,7 +44,9 @@ class ImFacadeTest {
     @BeforeEach
     void inject() {
         ReflectionTestUtils.setField(facade, "imAccounts", imAccounts);
-        ReflectionTestUtils.setField(facade, "storage", storage);
+        var images = mock(com.voice.user.service.ProfileImageDisplayService.class);
+        when(images.avatars("37261948", List.of("37261948"))).thenReturn(java.util.Map.of("37261948", "a.png"));
+        ReflectionTestUtils.setField(facade, "avatars", new com.voice.app.module.user.facade.AvatarUrls(images, storage));
         ReflectionTestUtils.setField(facade, "presence", presence);
         UserAccountDO me = new UserAccountDO();
         me.setId(9L);

@@ -49,20 +49,20 @@ public final class RoomMemberAssembler {
     }
 
     /**
-     * 按服务端顺序拼接头像公开地址，进房时间换成 UTC+3。
+     * 按服务端顺序返回当前查看人可见的头像地址，进房时间换成 UTC+3。
      *
      * @param page      Core 一页
-     * @param publicUrl 对象键转公开地址
+     * @param publicUrl 当前查看人可见的成员头像
      * @return 列表
      */
-    public static RoomMemberListVO list(RoomMemberPageView page, Function<String, String> publicUrl) {
+    public static RoomMemberListVO list(RoomMemberPageView page, Function<RoomMemberView, String> publicUrl) {
         List<RoomMemberVO> items = new ArrayList<>();
         // 沿用 Redis 排序，避免客户端翻页时角色或进房顺序错位。
         for (RoomMemberView row : page.items()) {
             items.add(new RoomMemberVO(
                     row.userId(),
                     row.nickname(),
-                    publicUrl.apply(row.avatarKey()),
+                    publicUrl.apply(row),
                     row.roomRole().name(),
                     row.online(),
                     joinedAt(row.joinTime())));

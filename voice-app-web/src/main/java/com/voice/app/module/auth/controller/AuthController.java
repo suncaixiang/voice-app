@@ -113,7 +113,8 @@ public class AuthController {
     /**
      * 注销后登录身份删除，同一平台可以再注册一个新账号。
      */
-    @Operation(summary = "注销", description = "删除第三方绑定，同一平台可以再注册一个新账号。8 位用户 ID 不回收。当前凭证立即失效。")
+    @Operation(summary = "注销", description = "注销后解散本人房间，解除管理员身份，清除本人房间关注和双向用户关注，重算好友关系。"
+            + "删除第三方绑定，同一平台可重新注册。8 位用户 ID 不回收，当前凭证立即失效。")
     @PostMapping("/cancel")
     public ApiResponse<Void> cancel() {
         auth.cancel();

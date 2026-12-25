@@ -41,6 +41,7 @@ class MomentControllerTest {
         var facade = new MomentFacade();
         ReflectionTestUtils.setField(facade, "moments", service);
         ReflectionTestUtils.setField(facade, "presence", mock(UserPresenceService.class));
+        ReflectionTestUtils.setField(facade, "avatars", mock(com.voice.app.module.user.facade.AvatarUrls.class));
         var controller = new MomentController();
         ReflectionTestUtils.setField(controller, "moments", facade);
         var mvc = MockMvcBuilders.standaloneSetup(controller).build();

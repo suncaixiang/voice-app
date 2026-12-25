@@ -47,6 +47,7 @@ class MediaControllerTest {
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .addFilters(new ClientHeaderFilter())
                 .defaultRequest(multipart("/").header("X-Device-Id", "device-A").header("X-App-Version", "1.0.0")
+                        .header("X-Device-Model", "SM-S928B").header("X-OS-Version", "15")
                         .header("X-Platform", "ANDROID").header("Accept-Language", "en"))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }

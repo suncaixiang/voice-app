@@ -86,6 +86,8 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 ## 别人的资料
 
+个人主页点击 [Track](room.md#个人主页-track) 时，用对方的 `userId` 调用 `POST /app/room/track` 查询目标房间。资料接口无需预取房间号。
+
 `GET /app/user/account/{userId}`。只展示三个数量，不进名单。未登录时 `relationStatus` 为 `0`。
 
 ```json

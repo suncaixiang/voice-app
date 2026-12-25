@@ -32,7 +32,7 @@ class AppHeaderDocTest {
         checkHeaders(new HandlerMethod(media, "uploadAnonymous", AnonymousMediaUploadDTO.class), false);
     }
 
-    /** 两类入口都需要设备头，仅普通入口要求必传登录凭证。 */
+    /** 两类入口的设备号必填，机型和系统版本可选，仅普通入口要求必传登录凭证。 */
     private static void checkHeaders(HandlerMethod method, boolean loggedIn) {
         var headers = new AppHeaderDoc().customize(new Operation(), method).getParameters();
         if (loggedIn) {
@@ -41,5 +41,7 @@ class AppHeaderDocTest {
             assertFalse(headers.stream().filter(h -> "Authorization".equals(h.getName())).findFirst().orElseThrow().getRequired());
         }
         assertTrue(headers.stream().anyMatch(h -> "X-Device-Id".equals(h.getName()) && h.getRequired()));
+        assertTrue(headers.stream().anyMatch(h -> "X-Device-Model".equals(h.getName()) && !h.getRequired()));
+        assertTrue(headers.stream().anyMatch(h -> "X-OS-Version".equals(h.getName()) && !h.getRequired()));
     }
 }

@@ -23,8 +23,8 @@ public record AccountVO(
         /** 账号状态。 */
         @Schema(description = "账号状态", allowableValues = {"INCOMPLETE", "NORMAL", "BANNED", "CANCELLED"}, example = "INCOMPLETE")
         String status,
-        /** 登录方式。 */
-        @Schema(description = "登录方式", allowableValues = {"FACEBOOK", "GOOGLE", "APPLE", "GUEST"}, example = "GOOGLE")
+        /** 首次注册方式，当前绑定通过账号绑定接口查询。 */
+        @Schema(description = "首次注册方式", allowableValues = {"FACEBOOK", "GOOGLE", "APPLE", "GUEST"}, example = "GOOGLE")
         String loginMethod,
         /** 昵称。游客为 Guest 加 4 或 5 个英文字母。 */
         @Schema(description = "昵称。游客为 Guest 加 4 或 5 个英文字母", example = "Nora")
@@ -32,11 +32,11 @@ public record AccountVO(
         /** 简介。空表示没有简介。 */
         @Schema(description = "简介。空表示没有简介", example = "Hello")
         String introduction,
-        /** 本人看到的头像地址。换图待审或拒绝时返回默认图，机审通过可展示，人工结论优先。 */
-        @Schema(description = "本人看到的头像。换图待审或拒绝时返回默认图，机审通过可展示，人工结论优先。空表示使用客户端默认头像", example = "https://cdn.example.com/avatar/20261207/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg")
+        /** 当前查看人看到的头像地址。待审时本人看新图，其他人看旧图或默认图，拒绝后使用默认图。 */
+        @Schema(description = "当前查看人看到的头像。待审时本人看新图，其他人看旧图或默认图，拒绝后使用默认图。空表示使用客户端默认头像", example = "https://cdn.example.com/avatar/20261207/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg")
         String avatarUrl,
-        /** 本人看到的背景图地址。换图待审或拒绝时返回默认图，机审通过可展示，人工结论优先。 */
-        @Schema(description = "本人看到的背景图。换图待审或拒绝时返回默认图，机审通过可展示，人工结论优先。空表示没有背景图", example = "https://cdn.example.com/background/20261207/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg")
+        /** 当前查看人看到的背景图地址。待审时本人看新图，其他人看旧图或默认图，拒绝后使用默认图。 */
+        @Schema(description = "当前查看人看到的背景图。待审时本人看新图，其他人看旧图或默认图，拒绝后使用默认图。空表示没有背景图", example = "https://cdn.example.com/background/20261207/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg")
         String backgroundUrl,
         /** 性别。游客为空。 */
         @Schema(description = "性别。游客为空", allowableValues = {"MALE", "FEMALE", "UNDISCLOSED"}, example = "FEMALE")
@@ -61,7 +61,21 @@ public record AccountVO(
         /** 三类红点。只有自己的个人中心返回。 */
         @JsonInclude(JsonInclude.Include.NON_NULL)
         @Schema(description = "三类红点。只有自己的个人中心返回")
-        List<RedDotVO> redDots
+        List<RedDotVO> redDots,
+        /** 本人头像编辑键，默认图和拒绝图为空。 */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        String avatarKey,
+        /** 本人背景编辑键，默认图和拒绝图为空。 */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        String backgroundKey,
+        /** 本人头像当前生效的审核结论。 */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        @Schema(allowableValues = {"PENDING", "PASSED", "REJECTED"})
+        String avatarReviewStatus,
+        /** 本人背景当前生效的审核结论。 */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        @Schema(allowableValues = {"PENDING", "PASSED", "REJECTED"})
+        String backgroundReviewStatus
 ) {
     /**
      * 红点名单拷成不可变副本。空表示别人主页不返回红点。

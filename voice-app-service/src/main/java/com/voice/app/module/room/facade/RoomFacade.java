@@ -6,6 +6,7 @@ import com.voice.app.module.room.assembler.RoomAssembler;
 import com.voice.app.module.room.model.request.CreateRoomDTO;
 import com.voice.app.module.room.model.request.DissolveRoomDTO;
 import com.voice.app.module.room.model.request.RoomBrowseQuery;
+import com.voice.app.module.room.model.request.RoomTrackQuery;
 import com.voice.app.module.room.model.response.RoomDetailVO;
 import com.voice.app.module.room.model.response.RoomListVO;
 import com.voice.app.module.room.model.response.RoomVO;
@@ -14,6 +15,7 @@ import com.voice.common.error.BizException;
 import com.voice.common.error.ErrorCode;
 import com.voice.infrastructure.media.MediaStorageService;
 import com.voice.room.model.command.CreateRoomCommand;
+import com.voice.room.service.RoomDissolveService;
 import com.voice.room.service.RoomService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -29,6 +31,9 @@ public class RoomFacade {
     /** 房间规则。 */
     @Resource
     private RoomService rooms;
+    /** 房主申请解散。 */
+    @Resource
+    private RoomDissolveService dissolutions;
     /** 对象键拼公开地址。 */
     @Resource
     private MediaStorageService storage;
@@ -45,6 +50,11 @@ public class RoomFacade {
         CreateRoomCommand command = request == null ? new CreateRoomCommand() : request.clone(CreateRoomCommand.class);
         command.setOwnerUserId(LoginContext.requireUserId());
         return RoomAssembler.room(rooms.create(command));
+    }
+
+    /** 按被浏览用户号查询跳转目标，不改变访问者的在房状态。 */
+    public RoomVO track(RoomTrackQuery query) {
+        return RoomAssembler.track(rooms.track(query.userId()));
     }
 
     /** 查询房间公开资料，不申请进房会话。 */
@@ -64,22 +74,25 @@ public class RoomFacade {
      */
     public RoomListVO list(RoomBrowseQuery query) {
         // 直接传递本次筛选条件，不能用登录账号的国家覆盖“全部”。
-        return RoomAssembler.list(rooms.list(RoomAssembler.listQuery(query)), storage::publicUrl);
+        var condition = RoomAssembler.listQuery(query);
+        condition.setViewerUserId(LoginContext.currentUserId());
+        return RoomAssembler.list(rooms.list(condition), storage::publicUrl);
     }
 
     /** 随机在线房间与首页共用图片地址及分页字段。 */
     public RoomListVO online(CursorParam query) {
-        return RoomAssembler.list(rooms.online(RoomAssembler.listQuery(query)), storage::publicUrl);
+        var condition = RoomAssembler.listQuery(query);
+        condition.setViewerUserId(LoginContext.currentUserId());
+        return RoomAssembler.list(rooms.online(condition), storage::publicUrl);
     }
 
     /**
-     * 解散自己当前未解散的房间。
+     * 房主提交不可撤回的解散申请，等待运营审核或到期处理。
      *
      * @param request 7 位房间号
      */
-    @Transactional
     public void dissolve(DissolveRoomDTO request) {
         // 请求房间号只用于确认目标，操作人和房间均取自已验证的会话。
-        rooms.dissolve(RoomContext.requireOperator(request.roomNo()));
+        dissolutions.apply(RoomContext.requireOperator(request.roomNo()));
     }
 }

@@ -26,13 +26,15 @@ HTTP 2xx 且 `code = 0` 表示成功。提交举报和处理完成使用相同�
 
 ## App 举报
 
-登录游客和正式账号都可以举报。沿用 App 登录请求头，三个接口都要携带以下信息。
+登录游客和正式账号都可以举报。三个接口沿用 [App 公共请求头](token-auth.md)。以下示例中的 `X-Device-Model` 和 `X-OS-Version` 均可省略。
 
 ```http
 Authorization: Bearer {accessToken}
 X-Device-Id: {deviceId}
 X-App-Version: 1.0.0
 X-Platform: IOS
+X-Device-Model: iPhone 15 Pro
+X-OS-Version: 18.2.1
 Accept-Language: zh-CN
 ```
 

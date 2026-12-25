@@ -28,14 +28,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * 本人资料和公开资料共用账号上的图片键，禁止从待审申请取原图。
+ * 本人资料使用按查看人选出的图片和审核状态。
  *
  * @author scx
  */
 class AuthImageTest {
-    /** 当前账号仅展示审核后的公开图，无默认背景时返回空。 */
+    /** 本人可预览新背景，拒绝的头像只返回默认图地址。 */
     @Test
-    void usesPublishedImagesForAccountOwner() {
+    void usesSubmittedImagesForAccountOwner() {
         var facade = new AuthFacade();
         var storage = mock(MediaStorageService.class);
         var relations = mock(UserRelationService.class);
@@ -51,11 +51,22 @@ class AuthImageTest {
         user.setAvatarKey("admin/default.png");
         when(relations.statistics(user.getUserId())).thenReturn(new UserStatisticsView());
         when(storage.publicUrl(user.getAvatarKey())).thenReturn("default-url");
+        var images = mock(com.voice.user.service.ProfileImageDisplayService.class);
+        ReflectionTestUtils.setField(facade, "images", images);
+        when(images.profile(user.getUserId(), user.getUserId(), null, user.getAvatarKey(), null))
+                .thenReturn(new com.voice.user.model.ProfileImagePair(
+                        new com.voice.user.model.ProfileImageView(user.getAvatarKey(), null, com.voice.user.enums.ImageReviewStatus.REJECTED),
+                        new com.voice.user.model.ProfileImageView("new", "new", com.voice.user.enums.ImageReviewStatus.PENDING)));
+        when(storage.publicUrl("new")).thenReturn("new-url");
         LoginContext.set(user);
         try {
             var result = facade.account();
             assertEquals("default-url", result.avatarUrl());
-            assertNull(result.backgroundUrl());
+            assertNull(result.avatarKey());
+            assertEquals("REJECTED", result.avatarReviewStatus());
+            assertEquals("new-url", result.backgroundUrl());
+            assertEquals("new", result.backgroundKey());
+            assertEquals("PENDING", result.backgroundReviewStatus());
         } finally {
             // 请求结束必须清理当前账号，防止影响其他用例。
             LoginContext.clear();

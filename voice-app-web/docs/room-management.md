@@ -3,7 +3,7 @@
 ## 创建和详情
 
 - `POST /app/room/create` 增加可选字符串 `announcement`，最多 300 个字符。成功仍只取 `data.roomNo`。
-- `POST /app/room/detail/{roomNo}` 无请求体。详情增加可空的 `announcement`、`coverKey`、`backgroundKey`。展示继续使用 `coverUrl`、`backgroundUrl`。未过审的原封面键仅房主和管理员可见。编辑时原样回传对象键，不能从展示地址反推。
+- `POST /app/room/detail/{roomNo}` 无请求体。详情增加可空的 `announcement`、`coverKey`、`backgroundKey`。展示继续使用 `coverUrl`、`backgroundUrl`。待审封面键及 `coverReviewStatus` 仅实际提交人可见，拒绝后不返回封面键。详见[图片审核展示](image-review.md)。
 
 ## 房内管理
 
@@ -23,7 +23,7 @@
 }
 ```
 
-每次提交 `roomNo` 和全部四项资料。名称必填，4 至 30 个字符。封面必填，换图先上传 `scene=ROOM_COVER`，使用返回的 `objectKey`。沿用原键无需重传或重新审核。简介最多 200 个字符，公告最多 300 个字符。**简介或公告传空白、null 或缺省都会清空原值**。背景继续使用独立接口。
+每次提交 `roomNo` 和名称，名称须为 4 至 30 个字符。首次设置封面或换图先上传 `scene=ROOM_COVER`，将返回的 `objectKey` 传给 `coverKey`。不换图时省略 `coverKey` 或传 `null` 保留当前提交，不传空串。简介最多 200 个字符，公告最多 300 个字符。**简介或公告传空白、null 或缺省都会清空原值**。背景继续使用独立接口。
 
 多人编辑时，以最后一次成功保存的完整资料为准。编辑期间若收到基础资料变更通知，可提示用户核对最新内容，保留未提交的草稿。
 
@@ -68,7 +68,7 @@
 
 - 显式 `null` 表示清空，图片为空使用占位图。未列出的字段保持原值。忽略不认识的字段。列出的已知字段缺少对应值时，重新请求详情。
 - 基础资料可能包含 `roomName`、`introduction`、`announcement`、`coverUrl`。
-- 封面只推送当前可展示的 `coverUrl`，审核改变展示结果时也会通知。编辑页从详情获取原始 `coverKey`。
+- 封面只推送当前可展示的 `coverUrl`，审核改变展示结果时也会通知。提交人收到封面变化时重新读取详情，使用本人可见的地址和状态。
 - 其他字段有 `backgroundKey`、`backgroundUrl`、`countryCode`、`seatCount`、`seatMode`、`queueMode`、`accessType`。设置或取消密码会更新 `accessType`，仅改密码不推送。
 
 ### 恢复房间状态

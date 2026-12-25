@@ -52,6 +52,8 @@ class OnlineUserControllerTest {
         when(storage.publicUrl(anyString())).thenAnswer(call -> "https://cdn.example/" + call.getArgument(0));
         ReflectionTestUtils.setField(facade, "presence", presence);
         ReflectionTestUtils.setField(facade, "storage", storage);
+        var images = mock(com.voice.user.service.ProfileImageDisplayService.class);
+        ReflectionTestUtils.setField(facade, "avatars", new com.voice.app.module.user.facade.AvatarUrls(images, storage));
         var controller = new UserAccountController();
         ReflectionTestUtils.setField(controller, "users", facade);
         mvc = MockMvcBuilders.standaloneSetup(controller).addInterceptors(new RoomSessionInterceptor()).build();

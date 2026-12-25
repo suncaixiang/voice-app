@@ -6,6 +6,7 @@ import com.voice.app.module.room.facade.RoomFacade;
 import com.voice.app.module.room.model.request.CreateRoomDTO;
 import com.voice.app.module.room.model.request.DissolveRoomDTO;
 import com.voice.app.module.room.model.request.RoomBrowseQuery;
+import com.voice.app.module.room.model.request.RoomTrackQuery;
 import com.voice.app.module.room.model.response.RoomDetailVO;
 import com.voice.app.module.room.model.response.RoomListVO;
 import com.voice.app.module.room.model.response.RoomVO;
@@ -48,8 +49,16 @@ public class RoomController {
         return ApiResponse.ok(rooms.create(request), RequestIds.current());
     }
 
+    /** 个人主页点击 Track 时查询对方的目标房间，进房仍需单独申请。 */
+    @Operation(summary = "个人主页 Track 查询房间", description = "登录即可查询，游客可用。优先返回对方当前所在房间，其次返回对方名下未解散的房间。"
+            + "都没有时成功返回 data=null。目标用户不存在或已注销返回 40400。")
+    @PostMapping("/track")
+    public ApiResponse<RoomVO> track(@Valid @RequestBody RoomTrackQuery query) {
+        return ApiResponse.ok(rooms.track(query), RequestIds.current());
+    }
+
     /** 登录后可在进房前查询房间资料。 */
-    @Operation(summary = "房间详情", description = "路径传七位房间号，无请求体，无需进房。房间不存在或已解散返回 40400。")
+    @Operation(summary = "房间详情", description = "路径传七位房间号，无请求体，无需进房。仅房主可见解散申请状态。房间不存在或已解散返回 40400。")
     @PostMapping("/detail/{roomNo}")
     public ApiResponse<RoomDetailVO> detail(@PathVariable("roomNo") String roomNo) {
         return ApiResponse.ok(rooms.detail(roomNo), RequestIds.current());
@@ -76,9 +85,9 @@ public class RoomController {
     }
 
     /**
-     * 解散自己的房间。解散后客户端不能再创建。
+     * 申请解散自己的房间，提交后保留在房会话。
      */
-    @Operation(summary = "解散房间", description = "房主须已确认进入本房，roomNo 必须与会话一致。解散后再次创建返回 40903。")
+    @Operation(summary = "申请解散房间", description = "仅限已进房的房主。申请不可撤回，重复申请返回 40900。审核通过或满48小时未处理才解散。")
     @RequireRoomSession(roles = RoomRole.OWNER, allowGuest = false)
     @PostMapping("/dissolve")
     public ApiResponse<Void> dissolve(@Valid @RequestBody DissolveRoomDTO request) {

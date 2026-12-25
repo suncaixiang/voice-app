@@ -1,5 +1,7 @@
 package com.voice.app.module.room.facade;
 
+import com.voice.app.module.user.facade.AvatarUrls;
+
 import com.voice.app.module.room.model.request.RoomBlacklistDTO;
 import com.voice.app.module.room.model.request.RoomBlacklistListDTO;
 import com.voice.common.api.PageResult;
@@ -8,7 +10,6 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import com.voice.app.context.RoomContext;
 import com.voice.room.service.RoomBlacklistService;
-import com.voice.infrastructure.media.MediaStorageService;
 import com.voice.app.module.room.assembler.RoomAssembler;
 
 /**
@@ -23,7 +24,7 @@ public class RoomBlacklistFacade {
     private RoomBlacklistService service;
     /** 头像地址。 */
     @Resource
-    private MediaStorageService storage;
+    private AvatarUrls avatars;
 
     /** 拉黑在房成员。 */
     public void add(RoomBlacklistDTO request) {
@@ -37,6 +38,7 @@ public class RoomBlacklistFacade {
 
     /** 分页查询黑名单。 */
     public PageResult<RoomBlacklistVO> list(RoomBlacklistListDTO request) {
-        return RoomAssembler.blacklist(service.list(RoomContext.requireOperator(request.roomNo()), request.cursor(), request.size()), storage::publicUrl);
+        var page = service.list(RoomContext.requireOperator(request.roomNo()), request.cursor(), request.size());
+        return RoomAssembler.blacklist(page, avatars.forPage(page.items(), row -> row.userId(), row -> row.avatarKey()));
     }
 }

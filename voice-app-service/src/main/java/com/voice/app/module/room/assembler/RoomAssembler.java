@@ -31,9 +31,9 @@ public final class RoomAssembler {
     }
 
     /** 黑名单只展示目标用户资料和操作人编号。 */
-    public static PageResult<RoomBlacklistVO> blacklist(PageResult<RoomBlacklistView> page, Function<String, String> url) {
+    public static PageResult<RoomBlacklistVO> blacklist(PageResult<RoomBlacklistView> page, Function<RoomBlacklistView, String> url) {
         var items = page.items().stream().map(row -> new RoomBlacklistVO(row.userId(), row.nickname(),
-                url.apply(row.avatarKey()), row.operatorUserId(), row.created())).toList();
+                url.apply(row), row.operatorUserId(), row.created())).toList();
         return new PageResult<>(items, page.nextCursor());
     }
 
@@ -42,9 +42,14 @@ public final class RoomAssembler {
         return new RoomVO(view.getRoomNo());
     }
 
+    /** Track 没有跳转目标时整个 data 为空。 */
+    public static RoomVO track(String roomNo) {
+        return roomNo == null ? null : new RoomVO(roomNo);
+    }
+
     /** 仅映射允许房外查看的基础字段，图片对象键转换为公开地址。 */
     public static RoomDetailVO detail(RoomView view, Function<String, String> publicUrl) {
-        // 内部主键、解散状态和时间不给详情接口。展示地址和编辑用对象键分开映射。
+        // Core 仅给房主填充解散申请状态，后台处理备注不对外展示。
         return new RoomDetailVO(
                 view.getRoomNo(),
                 view.getOwnerUserId(),
@@ -59,7 +64,10 @@ public final class RoomAssembler {
                 view.getAccessType(),
                 view.getSeatCount(),
                 view.getSeatMode(),
-                view.getQueueMode());
+                view.getQueueMode(),
+                view.getDissolveReviewStatus() == null ? null : view.getDissolveReviewStatus().name(),
+                view.getDissolveExpireTime(),
+                view.getCoverReviewStatus() == null ? null : view.getCoverReviewStatus().name());
     }
 
     /**
@@ -72,7 +80,7 @@ public final class RoomAssembler {
     public static RoomListVO list(PageResult<RoomView> page, Function<String, String> publicUrl) {
         List<RoomCardVO> items = new ArrayList<>();
         for (RoomView view : page.items()) {
-            // 只展示可访问的公开头像地址，不向房外返回成员号、会话或存储键。
+            // 只展示当前查看人可见的头像地址，不向房外返回成员号、会话或存储键。
             List<String> avatars = view.getOnlineAvatarKeys().stream()
                     .map(publicUrl).filter(Objects::nonNull).toList();
             items.add(new RoomCardVO(
@@ -93,17 +101,17 @@ public final class RoomAssembler {
      * 房间关注人一页。不带回在线和关注关系。
      *
      * @param page      Core 一页
-     * @param publicUrl 对象键转公开地址
+     * @param publicUrl 获取关注人头像地址
      * @return 列表
      */
-    public static RoomFollowerListVO followers(PageResult<RoomFollowerView> page, Function<String, String> publicUrl) {
+    public static RoomFollowerListVO followers(PageResult<RoomFollowerView> page, Function<RoomFollowerView, String> publicUrl) {
         List<RoomFollowerVO> items = new ArrayList<>();
         for (RoomFollowerView view : page.items()) {
             // 关注边主键只用来翻页，名单上不暴露。
             items.add(new RoomFollowerVO(
                     view.getUserId(),
                     view.getNickname(),
-                    publicUrl.apply(view.getAvatarKey()),
+                    publicUrl.apply(view),
                     view.getFollowedAt()));
         }
         return new RoomFollowerListVO(items, page.nextCursor());

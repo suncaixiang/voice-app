@@ -47,6 +47,16 @@ public final class ClientContext {
         return require().language();
     }
 
+    /** 当前请求上报的手机机型。 */
+    public static String deviceModel() {
+        return require().deviceModel();
+    }
+
+    /** 当前请求上报的操作系统版本。 */
+    public static String osVersion() {
+        return require().osVersion();
+    }
+
     private static ClientHeaders.Value require() {
         ClientHeaders.Value value = CURRENT.get();
         // 过滤器没写入时按编程错误抛出。客户端缺头已经在过滤器里按参数错误拒绝。

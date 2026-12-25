@@ -96,10 +96,25 @@ class LoginFilterTest {
 
     @Test
     void roomMembershipAlwaysRequiresLogin() {
-        for (String path : List.of("join", "join/confirm", "leave", "members", "admins", "dissolve", "admin/add", "admin/remove")) {
+        for (String path : List.of("track", "join", "join/confirm", "leave", "members", "admins", "dissolve",
+                "admin/add", "admin/remove")) {
             assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/room/" + path, "POST"));
         }
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/room/current", "GET"));
+    }
+
+    /** 全量敏感词接口仅对已登录客户端开放。 */
+    @Test
+    void wordListRequiresLogin() {
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/sensitive-words/list", "POST"));
+    }
+
+    /** 账号管理仅限已认证请求，不能继承登录和刷新的匿名规则。 */
+    @Test
+    void identityManagementRequiresLogin() {
+        for (String action : List.of("list", "bind", "unbind")) {
+            assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/auth/identity/" + action, "POST"));
+        }
     }
 
     @Test

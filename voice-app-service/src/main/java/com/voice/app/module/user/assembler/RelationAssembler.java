@@ -78,14 +78,14 @@ public final class RelationAssembler {
     /**
      * 本人名单页。
      */
-    public static RelationListVO list(RelationListResult result, Map<String, Boolean> online, UrlLookup urls) {
+    public static RelationListVO list(RelationListResult result, Map<String, Boolean> online, java.util.function.Function<RelationMember, String> urls) {
         List<RelationUserVO> items = new ArrayList<>();
         // 空页仍要带回红点，但没有成员时不造用户。
         if (result.getPage() != null && result.getPage().items() != null) {
             for (RelationMember member : result.getPage().items()) {
                 // 在线缺席按离线，避免把 null 交给客户端。
                 items.add(user(member, Boolean.TRUE.equals(online.get(member.getUserId())),
-                        urls.url(member.getAvatarKey())));
+                        urls.apply(member)));
             }
         }
         // 没有分页对象时下一页游标为空，表示没有更多。
@@ -114,16 +114,4 @@ public final class RelationAssembler {
         return status == null ? UserRelationStatus.NONE.code() : status.code();
     }
 
-    /**
-     * 对象键换成公开地址。
-     *
-     * @author scx
-     */
-    @FunctionalInterface
-    public interface UrlLookup {
-        /**
-         * 按对象键拼地址。
-         */
-        String url(String objectKey);
-    }
 }

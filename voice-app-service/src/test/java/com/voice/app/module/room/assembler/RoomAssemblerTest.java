@@ -91,7 +91,7 @@ class RoomAssemblerTest {
         view.setAvatarKey("avatar/a.jpg");
         view.setFollowedAt(LocalDateTime.of(2026, 12, 14, 12, 0));
         RoomFollowerListVO page = RoomAssembler.followers(new PageResult<>(List.of(view), "next"),
-                key -> key == null ? null : "https://cdn/" + key);
+                row -> "https://cdn/" + row.getAvatarKey());
         assertEquals(1, page.items().size());
         assertEquals("37261948", page.items().get(0).userId());
         assertEquals("Nora", page.items().get(0).nickname());

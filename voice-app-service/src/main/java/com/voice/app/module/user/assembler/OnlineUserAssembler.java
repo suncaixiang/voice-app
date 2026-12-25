@@ -17,10 +17,11 @@ public final class OnlineUserAssembler {
     }
 
     /** 按 Core 返回的上线顺序组装当前页。 */
-    public static OnlineUserListVO list(PageResult<OnlineUserView> page, Function<String, String> publicUrl) {
+    public static OnlineUserListVO list(PageResult<OnlineUserView> page, Function<String, String> publicUrl,
+                                        Function<OnlineUserView, String> avatarUrl) {
         // 只将已公开的头像和国旗对象键转换为地址，不能向客户端暴露存储键。
         var items = page.items().stream().map(row -> new OnlineUserVO(
-                row.userId(), row.nickname(), publicUrl.apply(row.avatarKey()), row.gender(), row.age(),
+                row.userId(), row.nickname(), avatarUrl.apply(row), row.gender(), row.age(),
                 row.countryCode(), publicUrl.apply(row.countryFlagKey()), row.followable())).toList();
         return new OnlineUserListVO(items, page.nextCursor());
     }

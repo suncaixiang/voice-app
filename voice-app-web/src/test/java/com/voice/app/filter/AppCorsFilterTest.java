@@ -27,7 +27,7 @@ class AppCorsFilterTest {
         MockHttpServletRequest request = new MockHttpServletRequest("OPTIONS", "/app/auth/login");
         request.addHeader("Origin", PAGE);
         request.addHeader("Access-Control-Request-Method", "POST");
-        request.addHeader("Access-Control-Request-Headers", "content-type,x-device-id,x-app-version,x-platform,accept-language");
+        request.addHeader("Access-Control-Request-Headers", "content-type,x-device-id,x-app-version,x-platform,x-device-model,x-os-version,accept-language");
         MockHttpServletResponse response = new MockHttpServletResponse();
         AtomicBoolean continued = new AtomicBoolean();
 
@@ -37,6 +37,8 @@ class AppCorsFilterTest {
         assertEquals(204, response.getStatus());
         assertEquals(PAGE, response.getHeader("Access-Control-Allow-Origin"));
         assertTrue(response.getHeader("Access-Control-Allow-Headers").contains("X-Device-Id"));
+        assertTrue(response.getHeader("Access-Control-Allow-Headers").contains("X-Device-Model"));
+        assertTrue(response.getHeader("Access-Control-Allow-Headers").contains("X-OS-Version"));
         assertTrue(response.getHeader("Access-Control-Allow-Headers").contains("X-Room-Session-Id"));
     }
 

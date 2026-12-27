@@ -1,6 +1,6 @@
 # App 前端对接改动 · 三方账号绑定与解绑
 
-在 **Account → Link Account** 展示 Google、Facebook、Apple。仅正式账号（`accountType=REGULAR`）显示该区域。游客隐藏入口，不请求绑定列表。
+在 **Account → Link Account** 展示 Google、Facebook、Apple。仅正式账号（`accountType=REGULAR`）显示该区域。游客隐藏入口，不请求绑定列表。如需保留游客用户号，请走[游客转正](guest-upgrade.md)。
 
 一个 Voice 账号可以同时绑定三个平台，每个平台最多绑定一个账号，至少保留一种登录方式。**三方账号已绑定其他 Voice 用户时，不能再绑定，也不会切换或合并账号。**
 

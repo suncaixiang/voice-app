@@ -12,7 +12,7 @@
 | X-Device-Model | 否 | 手机机型，最多 128 个字符，例如 `iPhone 15 Pro`、`SM-S928B` |
 | X-OS-Version | 否 | 操作系统版本，最多 32 个字符，例如 `18.2.1`、`15` |
 | Accept-Language | 是 | 语言，例如 `ar`、`en` |
-| Authorization | 登录和刷新不带 | `Bearer {accessToken}` |
+| Authorization | 登录、刷新和游客入口查询不带 | `Bearer {accessToken}` |
 
 机型和系统版本可分别上报。省略或仅含空白时按未上报处理，有值时去除首尾空白后校验长度。缺少必填头或值不合法返回 HTTP 400，业务码 `40000`。
 
@@ -41,6 +41,29 @@ flowchart TD
 ```
 
 业务接口返回 `40103` 时，刷新一次，再用新的 Access Token 重试刚才的请求。只自动重试一次。登录和刷新接口本身不要再自动刷新。
+
+## 游客登录入口
+
+登录页调用 `POST /app/auth/guest/check`。沿用公共请求头，设备号取自 `X-Device-Id`，与登录接口保持一致。不带 `Authorization`，请求体传 `{}`。
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": { "hasThirdPartyLogin": true },
+  "requestId": "req-1"
+}
+```
+
+| data.hasThirdPartyLogin | 登录页处理 |
+|---|---|
+| `true` | 隐藏游客登录入口，保留 Facebook、Apple、Google 登录 |
+| `false` | 展示游客登录入口，点击后按原流程调用 `POST /app/auth/login`，传 `{"method":"GUEST"}` |
+
+只有前端控制入口。服务端允许直接游客登录，不要求先查询。查询失败时可重试，不能把失败当成 `false`。已有有效会话按原流程恢复。
+
+- 同一设备上任一账号通过 Facebook、Apple、Google 登录成功，或游客通过这些平台转正成功，都会留下记录。单纯游客登录、刷新凭证或绑定平台不计入。退出、解绑或注销后记录仍保留。
+- 记录从功能上线后开始，按设备号区分。每次进入登录页重新查询，避免沿用转正前的结果。接口只返回是否有记录，不返回平台、账号或登录时间。
 
 ## 登录或注册
 
@@ -92,7 +115,9 @@ flowchart TD
 
 新注册时会带上平台提供的昵称。昵称里完整的屏蔽词会换成 `**`，夹在更长单词里的不算。平台没提供，或换成之后不在 4 到 30 个字符内时，昵称为空。平台给了头像时，服务端会把它下载下来存成自己的对象键，登录返回的 `avatarUrl` 是 CloudFront 地址。下载失败或账号已经有头像时，不改已有头像。`account.countryCode` 是用户自己保存的国家。`suggestedCountryCode` 按本次登录 IP 判定，只给资料页预填，不写入账号。查不到，或这个国家未启用时为空。游客的昵称是 `Guest` 加 4 或 5 个英文字母，直接进入首页。
 
-登录后按 `account.accountType` 区分 `GUEST` 和 `REGULAR`。游客保留业务登录，跳过 Chat SDK 登录。`40316` 仅提示使用正式账号，不刷新凭证。详见[游客权限对接](guest-permissions.md)。
+登录后按 `account.accountType` 区分 `GUEST` 和 `REGULAR`。游客保留业务登录，跳过 Chat SDK 登录。收到 `40316` 时按[游客权限](guest-permissions.md)引导转正，不刷新凭证。
+
+已登录游客保留原用户号时调用 [POST /app/auth/upgrade](guest-upgrade.md)。转正由服务端自动退房，沿用本次登录的凭证和 WebSocket。
 
 登录、当前账号和其他用户主页统一使用 `avatarUrl`、`backgroundUrl`。待审时本人看最新原图，其他人看上一张仍通过的图或默认图。本人响应增加可选的 `avatarKey`、`backgroundKey`、`avatarReviewStatus`、`backgroundReviewStatus`，详见[图片审核展示](image-review.md)。人工通过可以纠正机审拒绝，人工拒绝后恢复默认图。人工已定案时后到的机审只留档。未配置默认图时使用客户端占位图。
 

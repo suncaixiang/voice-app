@@ -120,7 +120,23 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 ## 名单
 
-query 只有 `cursor` 和 `size`。首页不传 `cursor`。`size` 缺省 20，最大 50。`nextCursor` 为空表示没有下一页。
+我的关注、粉丝、好友三个 GET 接口共用以下查询参数。只搜索当前登录用户对应的名单，互关好友同时属于关注和粉丝。
+
+| 参数 | 说明 |
+|---|---|
+| `keyword` | 可选字符串。用户号或昵称包含该关键词即可匹配。省略、空串或纯空白返回未筛选的名单 |
+| `cursor` | 上一页的 `nextCursor`，首页不传 |
+| `size` | 每页条数，默认 20，最大 50 |
+
+```http
+GET /app/user/following?keyword=1234&size=20
+GET /app/user/follower?keyword=Tom&size=20
+GET /app/user/friend?keyword=1234&size=20
+```
+
+搜索只传一个 `keyword`，不传 `userId` 或 `nickname`。服务端去掉首尾空白，纯数字也匹配昵称，保留前导零。`%` 和 `_` 按普通字符匹配，客户端按 URL 查询参数编码。
+
+修改或清空关键词时，清空旧列表和游标，重新请求首页。翻页时保持关键词不变，`nextCursor` 为空表示没有下一页。排序保持不变，`redDot` 仍对应整类名单。
 
 ```json
 {

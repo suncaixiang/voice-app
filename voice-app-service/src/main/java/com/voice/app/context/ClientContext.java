@@ -1,5 +1,7 @@
 package com.voice.app.context;
 
+import com.voice.user.dto.ClientStamp;
+
 /**
  * 当前请求的客户端信息。由请求头过滤器写入，请求结束时清掉。
  *
@@ -47,6 +49,12 @@ public final class ClientContext {
         return require().language();
     }
 
+    /** 登录记录和反馈表的语言列最长 32 字符，超长时只保留完整的语言子标签。 */
+    public static String languageForStorage() {
+        String value = language();
+        return value.length() <= 32 ? value : value.substring(0, value.lastIndexOf('-', 32));
+    }
+
     /** 当前请求上报的手机机型。 */
     public static String deviceModel() {
         return require().deviceModel();
@@ -55,6 +63,13 @@ public final class ClientContext {
     /** 当前请求上报的操作系统版本。 */
     public static String osVersion() {
         return require().osVersion();
+    }
+
+    /** 登录和转正共用本次请求的设备信息，未上报的可选字段保留为空。 */
+    public static ClientStamp stamp() {
+        var client = require();
+        return new ClientStamp(client.deviceId(), client.appVersion(), client.platform(), languageForStorage(),
+                client.deviceModel(), client.osVersion());
     }
 
     private static ClientHeaders.Value require() {

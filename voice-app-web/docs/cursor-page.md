@@ -41,9 +41,9 @@ GET 接口把同样字段放在 query：`?size=20`，下一页再加 `cursor=`�
 | 模块 | 方法 | 路径 | 登录 | 请求 |
 |---|---|---|---|---|
 | 用户 | POST | `/app/user/online` | 要 | body 包含 `cursor`、`size`，见[全站在线用户](online-users.md) |
-| 关注 | GET | `/app/user/following` | 要 | query：`cursor`、`size` |
-| 关注 | GET | `/app/user/follower` | 要 | query：`cursor`、`size` |
-| 关注 | GET | `/app/user/friend` | 要 | query：`cursor`、`size` |
+| 关注 | GET | `/app/user/following` | 要 | `cursor`、`size` 和可选的 [关键词 `keyword`](relation.md#名单) |
+| 关注 | GET | `/app/user/follower` | 要 | `cursor`、`size` 和可选的 [关键词 `keyword`](relation.md#名单) |
+| 关注 | GET | `/app/user/friend` | 要 | `cursor`、`size` 和可选的 [关键词 `keyword`](relation.md#名单) |
 | 房间 | POST | `/app/room/list` | 要 | `cursor`、`size`、可选 `countryCode`。空表示全部，切换国家后清空游标，见[国家筛选](frontend-2026-12-17.md#首页和发现页的国家筛选) |
 | 房间 | POST | `/app/room/online` | 要 | body 包含 `cursor`、`size`，见[随机在线房间](room.md#随机在线房间) |
 | 房间 | POST | `/app/room/following` | 要 | body：`cursor`、`size` |

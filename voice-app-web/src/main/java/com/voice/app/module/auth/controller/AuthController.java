@@ -1,9 +1,11 @@
 package com.voice.app.module.auth.controller;
 
 import com.voice.app.module.auth.facade.AuthFacade;
+import com.voice.app.module.auth.model.request.GuestLoginCheckDTO;
 import com.voice.app.module.auth.model.request.LoginDTO;
 import com.voice.app.module.auth.model.request.RefreshDTO;
 import com.voice.app.module.auth.model.response.AccountVO;
+import com.voice.app.module.auth.model.response.GuestLoginCheckVO;
 import com.voice.app.module.auth.model.response.LoginVO;
 import com.voice.app.module.auth.model.response.RefreshVO;
 import com.voice.app.module.user.model.request.CompleteProfileDTO;
@@ -37,6 +39,16 @@ public class AuthController {
     private AuthFacade auth;
     @Resource
     private VoiceProperties properties;
+
+    /** 提供当前设备的三方登录记录标记，游客入口由客户端控制。 */
+    @Operation(summary = "查询设备是否使用过第三方登录", description = "无需登录，传空对象。设备号取自 X-Device-Id，使用过三方登录或转正后返回 true。")
+    @PostMapping("/guest/check")
+    public ApiResponse<GuestLoginCheckVO> checkGuestLogin(@Valid @RequestBody GuestLoginCheckDTO request,
+                                                         HttpServletResponse response) {
+        // 三方登录或游客转正可能刚刚完成，不能复用登录页的旧结果。
+        noStore(response);
+        return ApiResponse.ok(auth.checkGuestLogin(), RequestIds.current());
+    }
 
     /**
      * 四种登录。没有可登录的账号时，在这里完成注册。

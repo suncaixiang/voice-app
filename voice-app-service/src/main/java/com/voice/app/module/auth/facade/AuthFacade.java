@@ -5,6 +5,7 @@ import com.voice.app.context.LoginContext;
 import com.voice.app.module.auth.assembler.AuthAssembler;
 import com.voice.app.module.auth.model.request.LoginDTO;
 import com.voice.app.module.auth.model.response.AccountVO;
+import com.voice.app.module.auth.model.response.GuestLoginCheckVO;
 import com.voice.app.module.auth.model.response.LoginVO;
 import com.voice.app.module.auth.model.response.RefreshVO;
 import com.voice.app.module.user.assembler.RelationAssembler;
@@ -16,7 +17,6 @@ import com.voice.infrastructure.media.MediaStorageService;
 import com.voice.room.service.RoomService;
 import com.voice.user.bo.LoginResultBO;
 import com.voice.user.dataobject.UserAccountDO;
-import com.voice.user.dto.ClientStamp;
 import com.voice.user.enums.ProfileOutcome;
 import com.voice.user.model.command.CompleteProfileCommand;
 import com.voice.user.model.command.LoginCommand;
@@ -67,15 +67,18 @@ public class AuthFacade {
     @Resource
     private RoomService rooms;
 
+    /** 登录前仅按公共请求头的设备号查询，忽略请求体里的其他设备信息。 */
+    public GuestLoginCheckVO checkGuestLogin() {
+        return new GuestLoginCheckVO(logins.hasThirdPartyLogin(ClientContext.deviceId()));
+    }
+
     /**
      * 登录或注册，并组装客户端看到的凭证和账号。
      */
     public LoginVO login(LoginDTO request, String ip) {
         // 登录凭证只传给登录命令，设备信息以请求头解析结果为准。
         LoginResultBO issued = logins.login(
-                new LoginCommand(request.method(), request.identityToken()),
-                new ClientStamp(ClientContext.deviceId(), ClientContext.appVersion(), ClientContext.platform(), ClientContext.language()),
-                ip);
+                new LoginCommand(request.method(), request.identityToken()), ClientContext.stamp(), ip);
         return AuthAssembler.login(issued, view(issued.account()));
     }
 

@@ -65,11 +65,15 @@ enum LoginRequestPolicy {
         if ("/moments/square".equals(path) || get(method) && (momentComments(path) || userAccount(path))) {
             return OPTIONAL;
         }
-        return isPublic(path) ? PUBLIC : REQUIRED;
+        return isPublic(path, method) ? PUBLIC : REQUIRED;
     }
 
     /** 文档静态资源沿用目录前缀，其余公开接口只允许精确匹配。 */
-    private static boolean isPublic(String path) {
+    private static boolean isPublic(String path, String method) {
+        // 登录页设备查询仅公开指定 POST，其他游客或账号接口仍按原策略认证。
+        if ("/auth/guest/check".equals(path)) {
+            return "POST".equalsIgnoreCase(method);
+        }
         return PUBLIC_PATHS.contains(path) || path.startsWith("/v3/api-docs")
                 || path.startsWith("/swagger-ui") || path.startsWith("/webjars/");
     }

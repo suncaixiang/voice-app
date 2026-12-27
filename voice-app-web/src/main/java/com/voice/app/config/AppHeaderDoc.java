@@ -30,7 +30,7 @@ public class AppHeaderDoc implements OperationCustomizer {
         header(operation, ClientHeaders.LANGUAGE, true, "用户语言，例如 ar、en", "ar");
         header(operation, "X-Request-Id", false, "请求链路编号。不传则由服务端生成，并在响应头返回", "req-1");
         // 普通反馈提交和上传必须带凭证，登录问题上传、提交和类型查询均可选传。
-        if (!mapped(handlerMethod, "/auth", "/login", "/refresh")) {
+        if (!mapped(handlerMethod, "/auth", "/login", "/refresh", "/guest/check")) {
             boolean optional = mapped(handlerMethod, "/feedback", "/issue-types", "/submit-anonymous")
                     || mapped(handlerMethod, "/media", "/images/upload-anonymous");
             String description = optional ? "可选，携带 Bearer {accessToken} 时校验并使用当前账号" : "访问凭证，格式 Bearer {accessToken}";

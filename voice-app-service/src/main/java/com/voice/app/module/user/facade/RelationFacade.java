@@ -2,9 +2,9 @@ package com.voice.app.module.user.facade;
 
 import com.voice.app.context.LoginContext;
 import com.voice.app.module.user.assembler.RelationAssembler;
-import com.voice.app.module.user.model.request.CursorParam;
 import com.voice.app.module.user.model.request.FollowUserDTO;
 import com.voice.app.module.user.model.request.RedDotReadDTO;
+import com.voice.app.module.user.model.request.UserRelationQuery;
 import com.voice.app.module.user.model.response.RedDotVO;
 import com.voice.app.module.user.model.response.RelationListVO;
 import com.voice.app.module.user.model.response.RelationStatusVO;
@@ -88,30 +88,30 @@ public class RelationFacade {
     /**
      * 本人关注名单。只查当前登录账号，不接受别人的 userId。
      *
-     * @param query 游标和条数
+     * @param query 可选关键词、游标和条数
      * @return 本页、下一页游标和关注红点
      */
-    public RelationListVO following(CursorParam query) {
+    public RelationListVO following(UserRelationQuery query) {
         return list(relations.listFollowing(listQuery(query)));
     }
 
     /**
      * 本人粉丝名单。只查当前登录账号。
      *
-     * @param query 游标和条数
+     * @param query 可选关键词、游标和条数
      * @return 本页、下一页游标和粉丝红点
      */
-    public RelationListVO follower(CursorParam query) {
+    public RelationListVO follower(UserRelationQuery query) {
         return list(relations.listFollower(listQuery(query)));
     }
 
     /**
      * 本人好友名单。只查当前登录账号。
      *
-     * @param query 游标和条数
+     * @param query 可选关键词、游标和条数
      * @return 本页、下一页游标和好友红点
      */
-    public RelationListVO friend(CursorParam query) {
+    public RelationListVO friend(UserRelationQuery query) {
         return list(relations.listFriend(listQuery(query)));
     }
 
@@ -159,7 +159,7 @@ public class RelationFacade {
     /**
      * 名单只查当前登录账号，不接受别人的 userId。
      */
-    private static RelationListQuery listQuery(CursorParam query) {
+    private static RelationListQuery listQuery(UserRelationQuery query) {
         // 未提供分页对象时使用 Core 默认页大小。
         RelationListQuery condition = query == null ? new RelationListQuery() : query.clone(RelationListQuery.class);
         // 名单只允许查询登录人自己的关系。

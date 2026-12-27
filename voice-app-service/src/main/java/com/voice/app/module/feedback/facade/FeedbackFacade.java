@@ -59,9 +59,7 @@ public class FeedbackFacade {
         command.setPlatform(ClientContext.platform());
         command.setDeviceModel(ClientContext.deviceModel());
         command.setOsVersion(ClientContext.osVersion());
-        // 语言标签可包含多个子标签，超出列宽时仅保留完整的前缀，不影响原有请求头规则。
-        String language = ClientContext.language();
-        command.setLanguage(language.length() <= 32 ? language : language.substring(0, language.lastIndexOf('-', 32)));
+        command.setLanguage(ClientContext.languageForStorage());
         feedback.submit(command);
     }
 

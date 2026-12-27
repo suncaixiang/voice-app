@@ -2,8 +2,8 @@ package com.voice.app.module.user.controller;
 
 import com.voice.app.module.auth.RequireRegularAccount;
 import com.voice.app.module.user.facade.RelationFacade;
-import com.voice.app.module.user.model.request.CursorParam;
 import com.voice.app.module.user.model.request.FollowUserDTO;
+import com.voice.app.module.user.model.request.UserRelationQuery;
 import com.voice.app.module.user.model.response.RelationListVO;
 import com.voice.app.module.user.model.response.RelationStatusVO;
 import com.voice.common.api.ApiResponse;
@@ -82,28 +82,28 @@ public class UserRelationController {
     /**
      * 本人关注名单。不要带别人的 userId。
      */
-    @Operation(summary = "我的关注", description = "需要登录。只返回当前登录用户自己的关注名单。query 只有 cursor 和 size。"
+    @Operation(summary = "我的关注", description = "需要登录。仅在我的关注中按用户号或昵称搜索。"
             + "成功不自动已读。展示后再 POST /red-dot/read。")
     @GetMapping("/following")
-    public ApiResponse<RelationListVO> following(@ParameterObject CursorParam query) {
+    public ApiResponse<RelationListVO> following(@ParameterObject UserRelationQuery query) {
         return ApiResponse.ok(relations.following(query), RequestIds.current());
     }
 
     /**
      * 本人粉丝名单。
      */
-    @Operation(summary = "我的粉丝", description = "需要登录。只返回当前登录用户自己的粉丝名单。不要带别人的 userId。")
+    @Operation(summary = "我的粉丝", description = "需要登录。仅在我的粉丝中按用户号或昵称搜索。")
     @GetMapping("/follower")
-    public ApiResponse<RelationListVO> follower(@ParameterObject CursorParam query) {
+    public ApiResponse<RelationListVO> follower(@ParameterObject UserRelationQuery query) {
         return ApiResponse.ok(relations.follower(query), RequestIds.current());
     }
 
     /**
      * 本人好友名单。
      */
-    @Operation(summary = "我的好友", description = "需要登录。只返回当前登录用户自己的好友名单。不要带别人的 userId。")
+    @Operation(summary = "我的好友", description = "需要登录。仅在我的互关好友中按用户号或昵称搜索。")
     @GetMapping("/friend")
-    public ApiResponse<RelationListVO> friend(@ParameterObject CursorParam query) {
+    public ApiResponse<RelationListVO> friend(@ParameterObject UserRelationQuery query) {
         return ApiResponse.ok(relations.friend(query), RequestIds.current());
     }
 }

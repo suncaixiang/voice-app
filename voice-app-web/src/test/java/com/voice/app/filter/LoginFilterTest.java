@@ -134,6 +134,7 @@ class LoginFilterTest {
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/account/37261948", "POST"));
         assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/doc.html", "GET"));
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/auth/account", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/auth/upgrade", "POST"));
         // 全站在线名单必须认证，不能继承别人主页的可选登录规则。
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/online", "POST"));
         assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/user/online", "GET"));
@@ -263,6 +264,9 @@ class LoginFilterTest {
             "GET,/moments/12/comments,OPTIONAL",
             "POST,/moments/12/comments,REQUIRED",
             "POST,/auth/refresh,PUBLIC",
+            "POST,/auth/guest/check,PUBLIC",
+            "GET,/auth/guest/check,REQUIRED",
+            "POST,/auth/guest/check/more,REQUIRED",
             "POST,/media/images/upload,REQUIRED"
     })
     void classifyWithContext(String method, String path, LoginRequestPolicy expected) {

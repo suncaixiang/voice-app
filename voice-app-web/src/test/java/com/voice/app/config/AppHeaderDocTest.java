@@ -1,5 +1,7 @@
 package com.voice.app.config;
 
+import com.voice.app.module.auth.controller.AuthController;
+import com.voice.app.module.auth.model.request.GuestLoginCheckDTO;
 import com.voice.app.module.feedback.controller.FeedbackController;
 import com.voice.app.module.feedback.model.request.SubmitFeedbackDTO;
 import com.voice.app.module.media.controller.MediaController;
@@ -18,6 +20,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @author scx
  */
 class AppHeaderDocTest {
+    /** 登录之前可查询设备是否有三方登录记录，需要设备号，不要求已有账号。 */
+    @Test
+    void guestCheckDoesNotRequireToken() throws NoSuchMethodException {
+        var method = new HandlerMethod(new AuthController(), "checkGuestLogin", GuestLoginCheckDTO.class,
+                jakarta.servlet.http.HttpServletResponse.class);
+        var headers = new AppHeaderDoc().customize(new Operation(), method).getParameters();
+        assertTrue(headers.stream().anyMatch(h -> "X-Device-Id".equals(h.getName()) && h.getRequired()));
+        assertFalse(headers.stream().anyMatch(h -> "Authorization".equals(h.getName())));
+    }
+
     /** 登录问题上传、提交和类型查询允许选传凭证，普通接口仍须登录。 */
     @Test
     void feedbackHeadersMatchAuthenticationRules() throws NoSuchMethodException {

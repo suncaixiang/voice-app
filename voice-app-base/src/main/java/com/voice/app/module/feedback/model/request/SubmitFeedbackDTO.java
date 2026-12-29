@@ -25,9 +25,9 @@ public class SubmitFeedbackDTO extends AbstractObject {
     @NotBlank
     @Schema(description = "问题类型", allowableValues = {"LOGIN_REGISTRATION", "VOICE_ROOM", "CHAT", "RECHARGE", "SECURITY", "USER_EXPERIENCE", "LAG_CRASH", "SUGGESTIONS"})
     private String issueType;
-    /** 问题描述，去掉首尾空白后最多 200 个可见字符。 */
+    /** 问题描述，去掉首尾空白后最多 500 个可见字符。 */
     @NotBlank
-    @Schema(description = "问题描述，最多 200 个字符")
+    @Schema(description = "问题描述，最多 500 个字符")
     private String description;
     /** 选填，只允许数字，保留前导零。 */
     @Pattern(regexp = "[0-9]*", message = "只能包含数字")

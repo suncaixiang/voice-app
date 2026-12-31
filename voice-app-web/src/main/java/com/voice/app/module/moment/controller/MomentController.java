@@ -3,12 +3,15 @@ package com.voice.app.module.moment.controller;
 import com.voice.app.module.auth.RequireRegularAccount;
 import com.voice.app.module.moment.facade.MomentFacade;
 import com.voice.app.module.moment.model.request.CreateMomentCommentDTO;
+import com.voice.app.module.moment.model.request.MomentLikeQuery;
 import com.voice.app.module.moment.model.request.PublishMomentDTO;
 import com.voice.app.module.moment.model.response.MomentCommentListVO;
+import com.voice.app.module.moment.model.response.MomentLikeVO;
 import com.voice.app.module.moment.model.response.MomentListVO;
 import com.voice.app.module.moment.model.response.MomentVO;
 import com.voice.app.module.user.model.request.CursorParam;
 import com.voice.common.api.ApiResponse;
+import com.voice.common.api.PageResult;
 import com.voice.infrastructure.web.RequestIds;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -122,6 +125,13 @@ public class MomentController {
     public ApiResponse<Void> unlike(@PathVariable long id) {
         moments.unlike(id);
         return ApiResponse.ok(null, RequestIds.current());
+    }
+
+    /** 查询已发布动态的点赞名单，已登录游客也可查看。 */
+    @Operation(summary = "动态点赞用户列表", description = "需要登录。按最近点赞在前排序，size 缺省 20，最大 50。动态不可见时返回 40400。")
+    @PostMapping("/likes")
+    public ApiResponse<PageResult<MomentLikeVO>> likes(@Valid @RequestBody MomentLikeQuery query) {
+        return ApiResponse.ok(moments.likes(query), RequestIds.current());
     }
 
     /**

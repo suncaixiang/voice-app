@@ -7,7 +7,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 下文路径已含 `/app`。成功时 `code` 为 `0`，响应带 `requestId`。时间 UTC+3。
 
-游客可浏览动态和评论。发布、点赞、取消点赞、评论和回复只允许正式账号。游客点击时按[游客权限对接](guest-permissions.md)引导，接口返回 `40316` 时不重试。
+游客可浏览动态、点赞用户列表和评论。发布、点赞、取消点赞、评论和回复只允许正式账号。游客点击时按[游客权限对接](guest-permissions.md)引导，接口返回 `40316` 时不重试。
 
 除广场和评论列表外都要登录。请求带 `Authorization: Bearer {accessToken}`，以及 `token-auth.md` 里的设备头。广场和评论列表可不带 Token；带了仍会校验，用来填 `liked` 和 `followable`。
 
@@ -24,6 +24,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 | POST | `/app/moments/{id}/delete` | 要 | 作者软删自己的动态 |
 | POST | `/app/moments/{id}/like` | 要 | 点赞。已赞仍成功 |
 | POST | `/app/moments/{id}/unlike` | 要 | 取消本人点赞。未赞也成功 |
+| POST | `/app/moments/likes` | 要 | [查看动态的点赞用户](#点赞用户列表)，允许游客查看 |
 | POST | `/app/moments/{id}/comments/create` | 要 | 发表评论或回复 |
 | GET | `/app/moments/{id}/comments` | 可选 | 未删除评论 |
 | POST | `/app/moments/comments/{commentId}/delete` | 要 | 评论本人或楼主软删 |
@@ -111,6 +112,35 @@ APP 本机：`http://127.0.0.1:8080/app`
 `followable` 为 `true` 时展示关注按钮。作者是游客时始终为 `false`。未登录或游客浏览正常正式账号的动态时仍可能显示按钮，点击后引导使用正式账号。正式账号点击时用作者的 8 位号调 `POST /app/user/follow`。自己的帖、已关注、已互关或任一方状态异常时不展示。关注成功后把该作者相关动态的 `followable` 改成 `false`。
 
 `avatarUrl` 为空时用客户端默认头像。在线状态读失败时整页 `50301`，页面上的人保持未知，不要改成离线。
+
+## 点赞用户列表
+
+`POST /app/moments/likes` 使用 JSON 请求体。传入动态的 `id` 作为 `momentId`，按最近点赞在前的顺序返回。无需传查看人用户号。
+
+```json
+{"momentId":12,"size":20}
+```
+
+成功时 `data` 示例如下。
+
+```json
+{
+  "items": [
+    {
+      "userId": "01234567",
+      "nickname": "Nora",
+      "avatarUrl": "https://cdn.example/avatar/nora.jpg",
+      "likedAt": "2026-12-31T10:00:00"
+    }
+  ],
+  "nextCursor": null
+}
+```
+
+- `momentId` 必填且为正整数。下一页保留同一 `momentId`，将 `nextCursor` 原样传入 `cursor`。刷新或切换动态时清空游标。
+- `userId` 为 8 位字符串，保留前导零。`avatarUrl` 为空时使用客户端默认头像。`likedAt` 为点赞时间（UTC+3）。
+- 取消点赞的记录、已注销或不存在的用户不显示。没有可展示的用户时 `items` 为空数组。点赞数可能高于可见人数。
+- 动态不存在、未发布、已删除或作者已注销、缺失时返回 `40400`。动态编号无效或游标格式错误时返回 `40000`。
 
 ## 评论
 

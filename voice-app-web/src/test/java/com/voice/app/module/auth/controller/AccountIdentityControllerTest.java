@@ -118,6 +118,17 @@ class AccountIdentityControllerTest {
         verifyNoInteractions(identities);
     }
 
+    /** 即使客户端仍显示解绑按钮，最后一个平台也必须返回冲突，不能包装成成功。 */
+    @Test
+    void lastIdentityReturnsConflict() throws Exception {
+        doThrow(new BizException(ErrorCode.IDENTITY_LAST_REQUIRED)).when(identities)
+                .unbind("10000001", "current", LoginMethod.APPLE);
+        mvc.perform(post("/auth/identity/unbind").contentType("application/json").content("""
+                {"method":"APPLE","canUnbind":true,"userId":"10000002"}
+                """)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value(40909))
+                .andExpect(jsonPath("$.data").doesNotExist());
+    }
+
     /** 第三方被占用时只返回业务错误，不能切换用户。 */
     @Test
     void occupiedIdentityReturnsConflict() throws Exception {

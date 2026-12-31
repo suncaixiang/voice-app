@@ -4,15 +4,18 @@ import com.voice.app.module.user.facade.AvatarUrls;
 
 import com.voice.app.context.LoginContext;
 import com.voice.app.module.moment.model.request.CreateMomentCommentDTO;
+import com.voice.app.module.moment.model.request.MomentLikeQuery;
 import com.voice.app.module.moment.model.request.PublishMomentDTO;
 import com.voice.app.module.moment.model.response.MomentCommentListVO;
 import com.voice.app.module.moment.model.response.MomentCommentVO;
+import com.voice.app.module.moment.model.response.MomentLikeVO;
 import com.voice.app.module.moment.model.response.MomentListVO;
 import com.voice.app.module.moment.model.response.MomentVO;
 import com.voice.app.module.user.model.request.CursorParam;
 import com.voice.common.api.PageResult;
 import com.voice.infrastructure.media.MediaStorageService;
 import com.voice.user.model.MomentCommentView;
+import com.voice.user.model.MomentLikeView;
 import com.voice.user.model.MomentQuery;
 import com.voice.user.model.MomentView;
 import com.voice.user.model.command.CreateMomentCommentCommand;
@@ -111,6 +114,15 @@ public class MomentFacade {
      */
     public void unlike(long id) {
         moments.unlike(id, LoginContext.requireUserId());
+    }
+
+    /** 已登录用户可查看点赞名单，头像沿用动态评论的批量展示规则。 */
+    public PageResult<MomentLikeVO> likes(MomentLikeQuery query) {
+        var page = moments.likes(query.getMomentId(), query.getCursor(), query.getSize());
+        // 头像预览身份仅由 AvatarUrls 从登录上下文取得，不能由请求指定。
+        var urls = avatars.forPage(page.items(), MomentLikeView::userId, MomentLikeView::avatarKey);
+        var items = page.items().stream().map(item -> MomentAssembler.likeView(item, urls.apply(item))).toList();
+        return new PageResult<>(items, page.nextCursor());
     }
 
     /**

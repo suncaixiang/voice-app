@@ -74,6 +74,8 @@
 
 可以解绑首次注册或本次登录使用的平台。按第 1 节的示例，解绑 Google 后只剩 Apple，重新查询时 Apple 的 `bound=true`、`canUnbind=false`。
 
+复测时使用同一 Voice 账号。此时再次提交 `{"method":"GOOGLE"}` 属于重复请求，返回 `code=0`。提交 `{"method":"APPLE"}` 会返回 HTTP 409 和 `code=40909`。再次查询应仍只有 Apple 的 `bound=true`。
+
 ## 4. 操作结果处理
 
 绑定和解绑成功均返回以下结构。

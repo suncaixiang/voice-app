@@ -7,7 +7,7 @@
 APP 测试：`https://api-test.aerynlabs.com/app`  
 APP 本机：`http://127.0.0.1:8080/app`
 
-下文路径已含 `/app`。成功时 `code` 为 `0`，响应带 `requestId`。时间 UTC+3。下列接口都要登录。请求带 `Authorization: Bearer {accessToken}`，以及 `token-auth.md` 里的设备头。
+下文路径已含 `/app`。成功时 `code` 为 `0`，响应带 `requestId`。时间 UTC+3。除 Banner 查询外，下列接口都要登录。登录请求带 `Authorization: Bearer {accessToken}`，以及 `token-auth.md` 里的设备头。
 
 `roomNo` 统一按 7 位字符串传递，保留前导零。房主和管理员可[设置、修改或取消密码](room-members.md#房间密码)。背景只从图库选，不能自己上传。进房、成员和管理员见 [room-members.md](room-members.md)。
 
@@ -22,6 +22,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 | POST | `/app/room/detail/{roomNo}` | 要 | 按房间号查询公开资料，无需进房 |
 | POST | `/app/room/list` | 要 | 首页和发现页共用的房间列表，可按国家筛选 |
 | POST | `/app/room/online` | 要 | 随机展示至少一人在线的房间 |
+| GET | `/app/banners?placement=ROOM` | 否 | [房间页 Banner](#房间页-banner) |
 | POST | `/app/room/backgrounds` | 要 | 启用中的背景图 |
 | POST | `/app/room/background/set` | 要 | 房主、管理员更换当前房间背景图 |
 | POST | `/app/room/dissolve` | 要 | 已确认在本房的房主可[申请解散](room-dissolve.md) |
@@ -32,6 +33,15 @@ APP 本机：`http://127.0.0.1:8080/app`
 | POST | `/app/media/images/upload?scene=ROOM_COVER` | 要 | 上传房间封面，拿到 `objectKey` 再创建 |
 
 本页的更换背景图和申请解散需要 `X-Room-Session-Id`。创建、列表、查询图库、关注和取关等接口按登录身份处理，房间关注人名单与在线成员名单用途不同。
+
+## 房间页 Banner
+
+所有房间共用运营后台配置的 `ROOM` 展示位。请求 `GET /app/banners?placement=ROOM`，无需传房间号或 `X-Room-Session-Id`。首页和发现页仍分别传 `HOME` 和 `DISCOVER`。
+
+`data` 按展示顺序返回已启用且当前生效的 Banner，空数组表示没有可展示的内容。每项包含 `id`、`imageUrl`、`jumpType`、`pageCode` 和 `jumpTarget`。点击时按 `jumpType` 处理。
+
+- `INTERNAL` 根据 `pageCode` 跳转。`ROOM` 用 `jumpTarget` 作为房间号，`PROFILE` 用它作为用户号。
+- `EMBEDDED_H5` 在 App 内打开 `jumpTarget`，`EXTERNAL` 使用系统浏览器打开。
 
 ## 创建
 

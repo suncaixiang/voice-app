@@ -27,7 +27,7 @@ public class BannerFacade {
     /**
      * 某个位置当前生效的 Banner。
      *
-     * @param placement HOME 或 DISCOVER
+     * @param placement 展示位置编码
      * @return 按排序从小到大
      */
     public List<BannerVO> list(String placement) {

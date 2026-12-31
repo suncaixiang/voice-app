@@ -84,7 +84,7 @@ class RoomCardControllerTest {
         viewer.setAccountType("GUEST");
         LoginContext.set(viewer);
         var service = mock(RoomService.class);
-        when(service.track("01234567")).thenReturn("0123456").thenReturn(null);
+        when(service.track("87654321", "01234567")).thenReturn("0123456").thenReturn(null);
         var client = mvc(service);
         String body = "{\"userId\":\"01234567\"}";
 
@@ -95,7 +95,7 @@ class RoomCardControllerTest {
         client.perform(post("/room/track").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data").hasJsonPath()).andExpect(jsonPath("$.data").isEmpty());
-        verify(service, times(2)).track("01234567");
+        verify(service, times(2)).track("87654321", "01234567");
         org.mockito.Mockito.verifyNoMoreInteractions(service);
     }
 
@@ -104,6 +104,9 @@ class RoomCardControllerTest {
     void trackRejectsInvalidUserIdAndPreservesErrors() throws Exception {
         var service = mock(RoomService.class);
         var client = mvc(service);
+        var current = new com.voice.user.dataobject.UserAccountDO();
+        current.setUserId("87654321");
+        LoginContext.set(current);
         String path = "/room/track";
         for (String body : List.of("{}", "{\"userId\":\"\"}", "{\"userId\":\"0123456\"}",
                 "{\"userId\":\"012345678\"}", "{\"userId\":\"0123456A\"}")) {
@@ -111,7 +114,7 @@ class RoomCardControllerTest {
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(40000));
         }
         org.mockito.Mockito.verifyNoInteractions(service);
-        when(service.track("01234567")).thenThrow(new BizException(ErrorCode.NOT_FOUND))
+        when(service.track("87654321", "01234567")).thenThrow(new BizException(ErrorCode.NOT_FOUND))
                 .thenThrow(new BizException(ErrorCode.ROOM_UNAVAILABLE));
         String body = "{\"userId\":\"01234567\"}";
         client.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body))
@@ -190,12 +193,12 @@ class RoomCardControllerTest {
         ReflectionTestUtils.setField(controller, "facade", facade);
         var actor = new RoomSessionCommand("0123456", "12345678", "login", "sid", "REGULAR", "NORMAL");
         var client = managed(controller, actor);
-        var user = new RoomBlacklistView("87654321", "Luna", "avatar", actor.userId(), null);
+        var user = new RoomBlacklistView("87654321", "Luna", "avatar");
         when(service.list(actor, null, null)).thenReturn(new PageResult<>(List.of(user), "next"));
         String path = "/room/blacklist/list";
         client.perform(post(path).header("X-Room-Session-Id", "sid").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"roomNo\":\"0123456\"}")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.items[0].operatorUserId").value(actor.userId()))
+                .andExpect(jsonPath("$.data.items[0].operatorUserId").doesNotExist())
                 .andExpect(jsonPath("$.data.items[0].avatarUrl").value("https://cdn.example/avatar"))
                 .andExpect(jsonPath("$.data.items[0].operatorName").doesNotExist())
                 .andExpect(jsonPath("$.data.nextCursor").value("next"));

@@ -1,5 +1,6 @@
 package com.voice.app.module.moment.facade;
 
+import com.voice.user.service.UserBlacklistService;
 import com.voice.app.module.user.facade.AvatarUrls;
 
 import com.voice.app.context.LoginContext;
@@ -34,6 +35,10 @@ import java.util.Map;
  */
 @Service
 public class MomentFacade {
+    /** 个人拉黑与双向互动权限。 */
+    @jakarta.annotation.Resource
+    private UserBlacklistService blacklist;
+
     /** 动态规则。 */
     @Resource
     private MomentService moments;
@@ -131,11 +136,13 @@ public class MomentFacade {
         String cursor = query == null ? null : query.getCursor();
         Integer size = query == null ? null : query.getSize();
         PageResult<MomentCommentView> result = moments.comments(momentId, cursor, size);
+        var restricted = blacklist.restrictedUsers(LoginContext.currentUserId(),
+                result.items().stream().map(MomentCommentView::getUserId).distinct().toList());
         var urls = avatars.forPage(result.items(), MomentCommentView::getUserId, MomentCommentView::getAvatarKey);
         List<MomentCommentVO> items = new ArrayList<>(result.items().size());
         for (MomentCommentView item : result.items()) {
             // 状态、删除时间和删除人留给运营。动态主键请求里已经有，不重复回传。
-            items.add(MomentAssembler.commentView(item, urls.apply(item)));
+            items.add(MomentAssembler.commentView(item, urls.apply(item), restricted.contains(item.getUserId())));
         }
         return new MomentCommentListVO(items, result.nextCursor());
     }
@@ -180,12 +187,17 @@ public class MomentFacade {
                 authorIds.add(item.getUserId());
             }
         }
-        Map<String, Boolean> online = presence.batchIsOnline(authorIds);
+        String viewer = LoginContext.currentUserId();
+        var restricted = blacklist.restrictedUsers(viewer, authorIds);
+        authorIds.removeAll(restricted);
+        Map<String, Boolean> online = viewer == null || authorIds.isEmpty() ? Map.of() : presence.batchIsOnline(authorIds);
         var urls = avatars.forPage(items, MomentView::getUserId, MomentView::getAvatarKey);
         List<MomentVO> views = new ArrayList<>(items.size());
         for (MomentView item : items) {
-            // 本页没查到的作者按离线，避免把 null 交给客户端。
-            views.add(MomentAssembler.view(item, Boolean.TRUE.equals(online.get(item.getUserId())), urls.apply(item), storage::publicUrl));
+            // 匿名和受限用户都不能获取在线状态。
+            boolean limited = item.getUserId() != null && restricted.contains(item.getUserId());
+            Boolean visible = viewer == null || limited ? null : Boolean.TRUE.equals(online.get(item.getUserId()));
+            views.add(MomentAssembler.view(item, visible, limited, urls.apply(item), storage::publicUrl));
         }
         return views;
     }

@@ -59,6 +59,30 @@ class OnlineUserControllerTest {
         mvc = MockMvcBuilders.standaloneSetup(controller).addInterceptors(new RoomSessionInterceptor()).build();
     }
 
+    /** 无论谁发起拉黑，访客都无法继续通过主页查询对方的在线状态。 */
+    @Test
+    void deniesRestrictedProfileBeforePresence() {
+        var viewer = new com.voice.user.dataobject.UserAccountDO();
+        viewer.setUserId("10000001");
+        LoginContext.set(viewer);
+        var target = new com.voice.user.dataobject.UserAccountDO();
+        target.setUserId("10000002");
+        target.setStatus("NORMAL");
+        var accounts = mock(com.voice.user.service.AccountService.class);
+        var blacklist = mock(com.voice.user.service.UserBlacklistService.class);
+        ReflectionTestUtils.setField(facade, "accounts", accounts);
+        ReflectionTestUtils.setField(facade, "blacklist", blacklist);
+        when(accounts.getByUserId("10000002")).thenReturn(target);
+        for (boolean mine : List.of(true, false)) {
+            when(blacklist.state("10000001", "10000002"))
+                    .thenReturn(new com.voice.user.model.RelationState(false, false, mine, !mine));
+            var error = org.junit.jupiter.api.Assertions.assertThrows(com.voice.common.error.BizException.class,
+                    () -> facade.account("10000002"));
+            org.junit.jupiter.api.Assertions.assertEquals(com.voice.common.error.ErrorCode.NOT_FOUND, error.errorCode());
+        }
+        verifyNoInteractions(presence);
+    }
+
     /** 每次请求使用独立的查看人。 */
     @AfterEach
     void clear() {

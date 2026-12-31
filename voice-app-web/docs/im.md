@@ -1,5 +1,7 @@
 # 客户端私信对接
 
+涉及拉黑的权限、响应字段和退房事件见[个人拉黑与房间黑名单](blacklist.md)。
+
 本文给 App 对接。登录头和凭证见 [token-auth.md](token-auth.md)。在线状态见 [ws-presence-client.md](../../../voice-websocket/docs/ws-presence-client.md)。
 
 APP 测试：`https://api-test.aerynlabs.com/app`  

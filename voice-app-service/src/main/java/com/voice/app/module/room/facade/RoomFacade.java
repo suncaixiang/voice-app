@@ -54,7 +54,7 @@ public class RoomFacade {
 
     /** 按被浏览用户号查询跳转目标，不改变访问者的在房状态。 */
     public RoomVO track(RoomTrackQuery query) {
-        return RoomAssembler.track(rooms.track(query.userId()));
+        return RoomAssembler.track(rooms.track(LoginContext.requireUserId(), query.userId()));
     }
 
     /** 查询房间公开资料，不申请进房会话。 */

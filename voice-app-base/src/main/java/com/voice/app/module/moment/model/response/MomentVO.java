@@ -30,6 +30,18 @@ public class MomentVO {
     /** 是否展示关注按钮。游客作者固定为 false，游客查看正式账号时点击可提示权限限制。 */
     @Schema(description = "是否展示关注按钮。游客作者固定为 false，游客查看正式账号时点击可提示权限限制")
     private Boolean followable;
+    /** 双方任意方向拉黑。 */
+    private Boolean interactionRestricted;
+
+    /** 是否禁止新增互动。 */
+    public Boolean getInteractionRestricted() {
+        return interactionRestricted;
+    }
+
+    /** 设置双向限制。 */
+    public void setInteractionRestricted(Boolean interactionRestricted) {
+        this.interactionRestricted = interactionRestricted;
+    }
     /** 正文。 */
     @Schema(description = "正文")
     private String content;

@@ -42,8 +42,8 @@ public class UserAccountController {
     /**
      * 按 8 位用户号看别人的账号。没有动态也可以查。
      */
-    @Operation(summary = "别人的账号", description = "可选登录。按 8 位用户号返回已公开资料和是否在线。"
-            + "没有该用户或已注销返回 404。Redis 失败返回 50301，不会把人标成离线。"
+    @Operation(summary = "别人的账号", description = "需登录，游客可访问。按 8 位用户号返回已公开资料和是否在线。"
+            + "没有该用户、已注销或双方任一方拉黑返回 40400。Redis 失败返回 50301，不会把人标成离线。"
             + "头像和背景图是已公开的图。")
     @GetMapping("/account/{userId}")
     public ApiResponse<AccountVO> account(@PathVariable String userId) {

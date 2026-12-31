@@ -1,5 +1,9 @@
 package com.voice.app.module.user.controller;
 
+import com.voice.app.module.user.facade.UserBlacklistFacade;
+import com.voice.user.service.UserBlacklistService;
+import com.voice.user.model.RelationState;
+import org.springframework.http.MediaType;
 import com.voice.app.context.LoginContext;
 import com.voice.app.module.user.facade.AvatarUrls;
 import com.voice.app.module.user.facade.RelationFacade;
@@ -37,6 +41,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author scx
  */
 class UserRelationControllerTest {
+    /** 黑名单操作与双向权限快照。 */
+    private final UserBlacklistService blocks = mock(UserBlacklistService.class);
     /** 拦截实际传入 Core 的查询条件。 */
     private final UserRelationService relations = mock(UserRelationService.class);
     /** 保留真实的请求绑定和 Facade 参数转换。 */
@@ -47,11 +53,17 @@ class UserRelationControllerTest {
     void setup() {
         var facade = new RelationFacade();
         setField(facade, "relations", relations);
+        setField(facade, "blacklist", blocks);
+        var blockFacade = new UserBlacklistFacade();
+        setField(blockFacade, "service", blocks);
+        setField(blockFacade, "avatars", mock(AvatarUrls.class));
+        var blacklist = new UserBlacklistController();
+        setField(blacklist, "facade", blockFacade);
         setField(facade, "presence", mock(UserPresenceService.class));
         setField(facade, "avatars", mock(AvatarUrls.class));
         var controller = new UserRelationController();
         setField(controller, "relations", facade);
-        mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new GlobalExceptionHandler()).build();
+        mvc = MockMvcBuilders.standaloneSetup(controller, blacklist).setControllerAdvice(new GlobalExceptionHandler()).build();
         var viewer = new UserAccountDO();
         viewer.setUserId("10000001");
         LoginContext.set(viewer);
@@ -61,6 +73,33 @@ class UserRelationControllerTest {
     @AfterEach
     void clearLogin() {
         LoginContext.clear();
+    }
+
+    /** 游客可操作自己的方向，响应不能伪装成好友，也不能暴露对方拉黑标记。 */
+    @Test
+    void guestOwnsOnlyOneDirection() throws Exception {
+        LoginContext.require().setAccountType("GUEST");
+        String body = "{\"userId\":\"01234567\"}";
+        for (String action : List.of("add", "remove")) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/user/blacklist/" + action)
+                    .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(0));
+        }
+        org.mockito.Mockito.verify(blocks).add("10000001", "01234567");
+        org.mockito.Mockito.verify(blocks).remove("10000001", "01234567");
+        when(blocks.state("10000001", "01234567")).thenReturn(new RelationState(false, false, false, true));
+        mvc.perform(get("/user/relation").param("userId", "01234567"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.relationStatus").value(0))
+                .andExpect(jsonPath("$.data.blockedByMe").value(false))
+                .andExpect(jsonPath("$.data.interactionRestricted").value(true))
+                .andExpect(jsonPath("$.data.blockedByPeer").doesNotExist());
+        when(blocks.list("10000001", null, 1)).thenReturn(new PageResult<>(List.of(), null));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/user/blacklist/list")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"size\":1}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.items").isEmpty());
+        LoginContext.clear();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/user/blacklist/add")
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isUnauthorized());
     }
 
     /** 关键词是字符串，前导零应保留，额外传来的 userId 不能改变名单归属。 */

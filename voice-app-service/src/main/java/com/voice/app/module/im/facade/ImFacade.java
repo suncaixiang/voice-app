@@ -1,5 +1,6 @@
 package com.voice.app.module.im.facade;
 
+import com.voice.user.service.UserBlacklistService;
 import com.voice.app.module.user.facade.AvatarUrls;
 
 import com.voice.app.context.LoginContext;
@@ -24,6 +25,10 @@ import java.util.Map;
  */
 @Service
 public class ImFacade {
+    /** 个人拉黑与双向互动权限。 */
+    @jakarta.annotation.Resource
+    private UserBlacklistService blacklist;
+
     /** IM 账号和凭证。 */
     @Resource
     private ImAccountService imAccounts;
@@ -50,11 +55,14 @@ public class ImFacade {
     public List<ImProfileVO> profiles(List<String> userIds) {
         List<ImProfileView> views = imAccounts.profiles(userIds);
         // 本页在线一次查出，不在循环里逐个问 Presence。
-        Map<String, Boolean> online = presence.batchIsOnline(views.stream().map(ImProfileView::userId).toList());
+        var ids = views.stream().map(ImProfileView::userId).toList();
+        var restricted = blacklist.restrictedUsers(LoginContext.requireUserId(), ids);
+        var visible = ids.stream().filter(id -> !restricted.contains(id)).toList();
+        Map<String, Boolean> online = visible.isEmpty() ? Map.of() : presence.batchIsOnline(visible);
         var urls = avatars.forPage(views, ImProfileView::userId, ImProfileView::avatarKey);
         List<ImProfileVO> result = new ArrayList<>(views.size());
         for (ImProfileView view : views) {
-            result.add(profile(view, online, urls.apply(view)));
+            result.add(profile(view, online, urls.apply(view), restricted.contains(view.userId())));
         }
         return result;
     }
@@ -62,10 +70,10 @@ public class ImFacade {
     /**
      * 聊天资料带上本次头像地址和在线状态。
      */
-    private static ImProfileVO profile(ImProfileView view, Map<String, Boolean> online, String avatarUrl) {
+    private static ImProfileVO profile(ImProfileView view, Map<String, Boolean> online, String avatarUrl, boolean restricted) {
         // 在线表没有这个人时按离线，避免把 null 交给客户端。
         return new ImProfileVO(view.userId(), view.imUserId(), view.nickname(),
-                avatarUrl, Boolean.TRUE.equals(online.get(view.userId())));
+                avatarUrl, restricted ? null : Boolean.TRUE.equals(online.get(view.userId())), restricted);
     }
 
     /**

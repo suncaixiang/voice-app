@@ -1,5 +1,7 @@
 # 客户端动态对接
 
+涉及拉黑的权限、响应字段和退房事件见[个人拉黑与房间黑名单](blacklist.md)。
+
 登录头和凭证见 [token-auth.md](token-auth.md)。游标约定见 [cursor-page.md](cursor-page.md)。关注按钮规则见 [relation.md](relation.md)。
 
 APP 测试：`https://api-test.aerynlabs.com/app`  

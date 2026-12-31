@@ -23,6 +23,8 @@ public record ImProfileVO(
         String avatarUrl,
         /** 当前是否在线。 */
         @Schema(description = "当前是否在线。来自本系统 Presence，不是声网", example = "true")
-        Boolean online
+        Boolean online,
+        /** 任意一方拉黑时禁止直接互动。 */
+        Boolean interactionRestricted
 ) {
 }

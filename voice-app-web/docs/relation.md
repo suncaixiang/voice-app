@@ -5,7 +5,7 @@
 APP 测试：`https://api-test.aerynlabs.com/app`  
 APP 本机：`http://127.0.0.1:8080/app`
 
-下文路径已含 `/app`。成功时 `code` 为 `0`，响应带 `requestId`。时间 UTC+3。除标明可选登录外，请求带 `Authorization: Bearer {accessToken}`，并带 `token-auth.md` 里的设备头。
+下文路径已含 `/app`。成功时 `code` 为 `0`，响应带 `requestId`。时间 UTC+3。请求带 `Authorization: Bearer {accessToken}`，并带 `token-auth.md` 里的设备头。
 
 互相关注即好友。名单只有本人能看。关注、取关和移除粉丝仅限正式账号。游客点击时按[游客权限对接](guest-permissions.md)引导。
 
@@ -27,7 +27,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 | 方法 | 路径 | 登录 | 作用 |
 |---|---|---|---|
 | GET | `/app/auth/account` | 要 | 自己的资料，含数量、上限、三类红点 |
-| GET | `/app/user/account/{userId}` | 可选 | 别人的资料，含三个数量和关系 |
+| GET | `/app/user/account/{userId}` | 要 | 别人的资料，含三个数量和关系 |
 | GET | `/app/user/relation?userId=` | 要 | 只查关系 |
 | GET | `/app/user/following` | 要 | 我的关注 |
 | GET | `/app/user/follower` | 要 | 我的粉丝 |
@@ -88,7 +88,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 
 个人主页点击 [Track](room.md#个人主页-track) 时，用对方的 `userId` 调用 `POST /app/room/track` 查询目标房间。资料接口无需预取房间号。
 
-`GET /app/user/account/{userId}`。只展示三个数量，不进名单。未登录时 `relationStatus` 为 `0`。
+`GET /app/user/account/{userId}`。只展示三个数量，不进名单。游客可访问，双方任一方向拉黑返回 `40400`。
 
 ```json
 {
@@ -106,7 +106,7 @@ APP 本机：`http://127.0.0.1:8080/app`
 }
 ```
 
-别人资料里的 `statistics` 只有三个数量。对方 `accountType` 为 `GUEST` 时隐藏关注和私聊按钮。对方为正常正式账号且 `relationStatus` 为 `0` 或 `2` 时可以展示关注按钮。也可以用 `GET /app/user/relation?userId=`，`data` 只有 `relationStatus`。对方封禁、注销、资料未完成，或自己资料未完成、已封禁，都不出关注按钮。
+别人资料里的 `statistics` 只有三个数量。对方 `accountType` 为 `GUEST` 时隐藏关注和私聊按钮。对方为正常正式账号且 `relationStatus` 为 `0` 或 `2` 时可以展示关注按钮。也可以用 `GET /app/user/relation?userId=`，`data` 返回 `relationStatus`、`blockedByMe` 和 `interactionRestricted`，详见[个人黑名单](blacklist.md)。对方封禁、注销、资料未完成，或自己资料未完成、已封禁，都不出关注按钮。
 
 ## 动态
 

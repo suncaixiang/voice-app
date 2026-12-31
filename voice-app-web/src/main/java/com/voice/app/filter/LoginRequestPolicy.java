@@ -62,7 +62,7 @@ enum LoginRequestPolicy {
         if (feedback(path)) {
             return "POST".equalsIgnoreCase(method) ? OPTIONAL : REQUIRED;
         }
-        if ("/moments/square".equals(path) || get(method) && (momentComments(path) || userAccount(path))) {
+        if ("/moments/square".equals(path) || get(method) && momentComments(path)) {
             return OPTIONAL;
         }
         return isPublic(path, method) ? PUBLIC : REQUIRED;
@@ -90,23 +90,6 @@ enum LoginRequestPolicy {
     private static boolean get(String method) {
         // 方法缺失或不是 GET 时不当查询，写操作不能跟着公开。
         return method != null && "GET".equalsIgnoreCase(method);
-    }
-
-    /**
-     * 别人主页头。路径是 /user/account/{userId}。
-     */
-    static boolean userAccount(String path) {
-        // 路径缺失不能当成别人主页，否则未知请求会公开。
-        if (path == null) {
-            return false;
-        }
-        String prefix = "/user/account/";
-        if (!path.startsWith(prefix)) {
-            return false;
-        }
-        String rest = path.substring(prefix.length());
-        // 没有用户号，或用户号后面还有路径，都不是主页头。
-        return !rest.isEmpty() && rest.indexOf('/') < 0;
     }
 
     /**

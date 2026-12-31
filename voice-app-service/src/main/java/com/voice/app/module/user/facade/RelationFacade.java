@@ -1,5 +1,6 @@
 package com.voice.app.module.user.facade;
 
+import com.voice.user.service.UserBlacklistService;
 import com.voice.app.context.LoginContext;
 import com.voice.app.module.user.assembler.RelationAssembler;
 import com.voice.app.module.user.model.request.FollowUserDTO;
@@ -31,6 +32,10 @@ import java.util.Map;
  */
 @Service
 public class RelationFacade {
+    /** 个人拉黑与双向互动权限。 */
+    @jakarta.annotation.Resource
+    private UserBlacklistService blacklist;
+
     /** 关注。 */
     @Resource
     private UserRelationService relations;
@@ -81,8 +86,8 @@ public class RelationFacade {
      * @return 0 无、1 已关注、2 被关注、3 好友
      */
     public RelationStatusVO relation(String userId) {
-        // 登录者主键交给 Core，对方仍用 8 位号。
-        return new RelationStatusVO(RelationAssembler.code(relations.relation(LoginContext.requireUserId(), userId)));
+        var state = blacklist.state(LoginContext.requireUserId(), userId);
+        return new RelationStatusVO(state.relation().code(), state.blockedByMe(), state.restricted());
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.voice.app.module.user.facade;
 
+import com.voice.user.service.UserBlacklistService;
 import com.voice.app.context.LoginContext;
 import com.voice.app.module.auth.assembler.AuthAssembler;
 import com.voice.app.module.auth.model.response.AccountVO;
@@ -12,7 +13,6 @@ import com.voice.common.error.ErrorCode;
 import com.voice.infrastructure.media.MediaStorageService;
 import com.voice.user.dataobject.UserAccountDO;
 import com.voice.user.enums.AccountStatus;
-import com.voice.user.enums.UserRelationStatus;
 import com.voice.user.service.UserRelationService;
 import com.voice.user.service.AccountService;
 import com.voice.user.service.ProfileImageDisplayService;
@@ -27,6 +27,10 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class UserFacade {
+    /** 个人拉黑与双向互动权限。 */
+    @jakarta.annotation.Resource
+    private UserBlacklistService blacklist;
+
     /** 账号。 */
     @Resource
     private AccountService accounts;
@@ -67,12 +71,13 @@ public class UserFacade {
         if (account == null || AccountStatus.CANCELLED.matches(account.getStatus())) {
             throw new BizException(ErrorCode.NOT_FOUND);
         }
-        String viewer = LoginContext.currentUserId();
-        int relationStatus = UserRelationStatus.NONE.code();
-        // 主页可以不登录。未登录按无关系，不编一个查看人去查。
-        if (viewer != null) {
-            relationStatus = RelationAssembler.code(relations.relation(viewer, userId));
+        String viewer = LoginContext.requireUserId();
+        // 与资料卡共用同一快照，受限时不加载图片、在线状态和统计。
+        var state = blacklist.state(viewer, account.getUserId());
+        if (state.restricted()) {
+            throw new BizException(ErrorCode.NOT_FOUND);
         }
+        int relationStatus = state.relation().code();
         // 查看自己的主页可以预览待审图片，其他人只能看到公开图。
         var profileImages = images.profile(viewer, account.getUserId(), account.getGender(),
                 account.getAvatarKey(), account.getBackgroundKey());

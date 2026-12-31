@@ -129,13 +129,15 @@ class LoginFilterTest {
         assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/12/comments", "GET"));
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/12/comments", "POST"));
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/12/comments/create", "POST"));
-        assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/account/37261948", "GET"));
-        assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/account/37261948", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/account/37261948", "GET"));
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/account/37261948", "POST"));
         assertNotEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/doc.html", "GET"));
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/auth/account", "GET"));
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/auth/upgrade", "POST"));
-        // 全站在线名单必须认证，不能继承别人主页的可选登录规则。
+        // 主页、全站在线名单和个人黑名单都需要明确的查看人，游客登录也可用。
+        for (String action : List.of("add", "remove", "list")) {
+            assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/blacklist/" + action, "POST"));
+        }
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/online", "POST"));
         assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/user/online", "GET"));
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/follow", "POST"));
@@ -168,10 +170,8 @@ class LoginFilterTest {
         assertEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/moments/square", "GET"));
         assertEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/moments/12/comments", "GET"));
         assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/moments/12/comments/create", "GET"));
-        assertEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/user/account/37261948", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/user/account/37261948", "GET"));
         assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/banners", "GET"));
-        assertFalse(LoginRequestPolicy.userAccount("/user/account"));
-        assertFalse(LoginRequestPolicy.userAccount("/user/account/37261948/extra"));
         assertFalse(LoginRequestPolicy.momentComments("/moments/comments"));
         assertFalse(LoginRequestPolicy.momentComments("/moments/1/comments/extra"));
     }

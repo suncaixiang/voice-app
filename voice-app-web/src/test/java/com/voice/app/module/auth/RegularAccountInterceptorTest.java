@@ -89,7 +89,7 @@ class RegularAccountInterceptorTest {
     @Test
     void guestCanQueryProfiles() throws Exception {
         when(im.profiles(List.of("12345678"))).thenReturn(List.of(
-                new ImProfileVO("12345678", "u12345678", "Guest", "", true)));
+                new ImProfileVO("12345678", "u12345678", "Guest", "", true, false)));
         mvc.perform(get("/im/profiles").param("userIds", "12345678")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].userId").value("12345678"));
     }

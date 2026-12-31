@@ -70,7 +70,9 @@ public class RoomFollowFacade {
      */
     public RoomFollowerListVO followers(RoomFollowerQuery query) {
         // 房间号缺失留给 Core。分页空值在 listQuery 里保持默认。
-        var page = follows.listFollowers(query == null ? null : query.getRoomNo(), RoomAssembler.listQuery(query));
+        var condition = RoomAssembler.listQuery(query);
+        condition.setViewerUserId(LoginContext.requireUserId());
+        var page = follows.listFollowers(query.getRoomNo(), condition);
         return RoomAssembler.followers(page, avatars.forPage(page.items(), row -> row.getUserId(), row -> row.getAvatarKey()));
     }
 }

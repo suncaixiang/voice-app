@@ -34,6 +34,8 @@ public record MomentCommentVO(
         String replyToUserId,
         /** 评论时间。 */
         @Schema(description = "评论时间")
-        LocalDateTime created
+        LocalDateTime created,
+        /** 任意一方拉黑时禁止直接互动。 */
+        Boolean interactionRestricted
 ) {
 }

@@ -40,6 +40,7 @@ class MomentControllerTest {
         when(service.friends(any())).thenReturn(new PageResult<>(List.of(), "next"));
         var facade = new MomentFacade();
         ReflectionTestUtils.setField(facade, "moments", service);
+        ReflectionTestUtils.setField(facade, "blacklist", mock(com.voice.user.service.UserBlacklistService.class));
         ReflectionTestUtils.setField(facade, "presence", mock(UserPresenceService.class));
         ReflectionTestUtils.setField(facade, "avatars", mock(com.voice.app.module.user.facade.AvatarUrls.class));
         var controller = new MomentController();

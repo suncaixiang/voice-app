@@ -33,7 +33,7 @@ public final class RoomAssembler {
     /** 黑名单只展示目标用户资料和操作人编号。 */
     public static PageResult<RoomBlacklistVO> blacklist(PageResult<RoomBlacklistView> page, Function<RoomBlacklistView, String> url) {
         var items = page.items().stream().map(row -> new RoomBlacklistVO(row.userId(), row.nickname(),
-                url.apply(row), row.operatorUserId(), row.created())).toList();
+                url.apply(row))).toList();
         return new PageResult<>(items, page.nextCursor());
     }
 

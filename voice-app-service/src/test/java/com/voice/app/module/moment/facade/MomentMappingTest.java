@@ -20,6 +20,21 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * @author scx
  */
 class MomentMappingTest {
+    /** 公开内容和历史点赞仍然展示，受限时不能关注或获取在线状态。 */
+    @Test
+    void preservesBlockedPublicPost() {
+        var row = new MomentView();
+        row.setContent("public");
+        row.setFollowable(true);
+        row.setLiked(true);
+        var result = MomentAssembler.view(row, null, true, "avatar", key -> key);
+        assertEquals("public", result.getContent());
+        assertEquals(Boolean.TRUE, result.getLiked());
+        assertEquals(Boolean.TRUE, result.getInteractionRestricted());
+        assertEquals(Boolean.FALSE, result.getFollowable());
+        assertNull(result.getOnline());
+    }
+
     /** 浅复制后必须替换图片列表，缺省布尔值和展示地址以客户端约定为准。 */
     @Test
     void convertsImageTypesAndPresentationFields() {
@@ -34,7 +49,7 @@ class MomentMappingTest {
         image.setObjectKey("photo");
         image.setSort(2);
         row.setImages(List.of(image));
-        var result = MomentAssembler.view(row, true, "cdn/preview", key -> "cdn/" + key);
+        var result = MomentAssembler.view(row, true, false, "cdn/preview", key -> "cdn/" + key);
         assertEquals(9L, result.getId());
         assertEquals("01234567", result.getUserId());
         assertEquals("hello", result.getContent());

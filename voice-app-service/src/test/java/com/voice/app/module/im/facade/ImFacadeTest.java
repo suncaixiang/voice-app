@@ -47,6 +47,7 @@ class ImFacadeTest {
         var images = mock(com.voice.user.service.ProfileImageDisplayService.class);
         when(images.avatars("37261948", List.of("37261948"))).thenReturn(java.util.Map.of("37261948", "a.png"));
         ReflectionTestUtils.setField(facade, "avatars", new com.voice.app.module.user.facade.AvatarUrls(images, storage));
+        ReflectionTestUtils.setField(facade, "blacklist", mock(com.voice.user.service.UserBlacklistService.class));
         ReflectionTestUtils.setField(facade, "presence", presence);
         UserAccountDO me = new UserAccountDO();
         me.setId(9L);
@@ -75,6 +76,21 @@ class ImFacadeTest {
         BizException ex = assertThrows(BizException.class, facade::credential);
         assertEquals(ErrorCode.UNAUTHORIZED, ex.errorCode());
         verify(imAccounts, never()).credential(any());
+    }
+
+    /** 历史会话仍有昵称与头像，不向在线服务查询受限账号。 */
+    @Test
+    void restrictedProfilePreservesConversationWithoutOnline() {
+        var blacklist = mock(com.voice.user.service.UserBlacklistService.class);
+        ReflectionTestUtils.setField(facade, "blacklist", blacklist);
+        when(blacklist.restrictedUsers("37261948", List.of("10000002"))).thenReturn(java.util.Set.of("10000002"));
+        when(imAccounts.profiles(List.of("10000002"))).thenReturn(
+                List.of(new ImProfileView("10000002", "u10000002", "Nora", "a.png")));
+        var view = facade.profiles(List.of("10000002")).getFirst();
+        assertEquals("Nora", view.nickname());
+        assertEquals(Boolean.TRUE, view.interactionRestricted());
+        org.junit.jupiter.api.Assertions.assertNull(view.online());
+        org.mockito.Mockito.verifyNoInteractions(presence);
     }
 
     @Test

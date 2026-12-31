@@ -8,7 +8,6 @@ import com.voice.app.module.moment.model.request.CreateMomentCommentDTO;
 import com.voice.app.module.moment.model.request.MomentLikeQuery;
 import com.voice.app.module.moment.model.request.PublishMomentDTO;
 import com.voice.app.module.moment.model.response.MomentCommentListVO;
-import com.voice.app.module.moment.model.response.MomentCommentVO;
 import com.voice.app.module.moment.model.response.MomentLikeVO;
 import com.voice.app.module.moment.model.response.MomentListVO;
 import com.voice.app.module.moment.model.response.MomentVO;
@@ -148,14 +147,9 @@ public class MomentFacade {
         String cursor = query == null ? null : query.getCursor();
         Integer size = query == null ? null : query.getSize();
         PageResult<MomentCommentView> result = moments.comments(momentId, cursor, size);
-        var restricted = blacklist.restrictedUsers(LoginContext.currentUserId(),
-                result.items().stream().map(MomentCommentView::getUserId).distinct().toList());
+        // 历史评论按原顺序展示，新增回复时再由 Core 校验互动权限。
         var urls = avatars.forPage(result.items(), MomentCommentView::getUserId, MomentCommentView::getAvatarKey);
-        List<MomentCommentVO> items = new ArrayList<>(result.items().size());
-        for (MomentCommentView item : result.items()) {
-            // 状态、删除时间和删除人留给运营。动态主键请求里已经有，不重复回传。
-            items.add(MomentAssembler.commentView(item, urls.apply(item), restricted.contains(item.getUserId())));
-        }
+        var items = result.items().stream().map(item -> MomentAssembler.commentView(item, urls.apply(item))).toList();
         return new MomentCommentListVO(items, result.nextCursor());
     }
 

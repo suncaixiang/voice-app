@@ -6,6 +6,7 @@ import com.voice.app.context.LoginContext;
 import com.voice.app.context.RoomContext;
 import com.voice.app.module.room.model.request.CreateRoomDTO;
 import com.voice.app.module.room.model.request.DissolveRoomDTO;
+import com.voice.app.module.room.model.request.RoomKickDTO;
 import com.voice.app.module.room.model.request.RoomMemberQuery;
 import com.voice.app.module.room.model.request.RoomSessionDTO;
 import com.voice.app.module.room.model.response.RoomMemberListVO;
@@ -91,6 +92,19 @@ class RoomMemberFacadeTest {
         public boolean isAdminCreate() {
             return true;
         }
+    }
+
+    /** 操作人只取已确认的房间会话，旧页面提交其他房间号不能触发踢出。 */
+    @Test
+    void kickBindsConfirmedOperatorAndRejectsOtherRoom() {
+        var operator = new RoomSessionCommand("0123456", "01234567", "login-session", "sid", "REGULAR", "NORMAL");
+        RoomContext.set(new RoomContext(operator, RoomRole.ADMIN));
+        assertEquals(ErrorCode.ROOM_SESSION_MISMATCH, assertThrows(BizException.class,
+                () -> facade.kick(new RoomKickDTO("0123457", "01234568"))).errorCode());
+        Mockito.verifyNoInteractions(members);
+        facade.kick(new RoomKickDTO("0123456", "01234568"));
+        verify(members).kick(operator, "01234568");
+        Mockito.verifyNoMoreInteractions(members);
     }
 
     /** 子类的房间号不参与普通列表过滤，继承的游标和页大小仍应保留。 */

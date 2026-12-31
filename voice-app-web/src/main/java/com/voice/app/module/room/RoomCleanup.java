@@ -29,7 +29,7 @@ public class RoomCleanup {
     /** 普通撤权线程数与独立调度链一一对应，工作线程之间不等待。 */
     @org.springframework.beans.factory.annotation.Value("${voice.agora.rtc.revoke-concurrency:1}")
     private int concurrency = 1;
-    /** 普通撤权线程不处理即时拉黑。 */
+    /** 普通撤权批次与强制退房的即时任务独立调度。 */
     @Resource(name = "rtcWorker")
     private TaskExecutor worker;
     /** 只在一轮完成后登记下次触发。 */
@@ -53,7 +53,7 @@ public class RoomCleanup {
         }
     }
 
-    /** 拉黑时只领取刚释放的 RTC 编号，不等定时批次或历史积压。 */
+    /** 踢出或拉黑时只领取刚释放的 RTC 编号，不等定时批次或历史积压。 */
     @EventListener
     public void revokeImmediately(RoomRevocationReady event) {
         try {

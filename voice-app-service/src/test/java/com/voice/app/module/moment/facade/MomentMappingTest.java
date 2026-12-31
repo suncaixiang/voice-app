@@ -27,9 +27,13 @@ class MomentMappingTest {
         row.setContent("public");
         row.setFollowable(true);
         row.setLiked(true);
+        row.setLikeCount(1);
+        row.setCommentCount(2);
         var result = MomentAssembler.view(row, null, true, "avatar", key -> key);
         assertEquals("public", result.getContent());
         assertEquals(Boolean.TRUE, result.getLiked());
+        assertEquals(1, result.getLikeCount());
+        assertEquals(2, result.getCommentCount());
         assertEquals(Boolean.TRUE, result.getInteractionRestricted());
         assertEquals(Boolean.FALSE, result.getFollowable());
         assertNull(result.getOnline());

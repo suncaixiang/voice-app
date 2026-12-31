@@ -9,10 +9,12 @@ import com.voice.infrastructure.media.MediaStorageService;
 import com.voice.infrastructure.web.GlobalExceptionHandler;
 import com.voice.user.dataobject.UserAccountDO;
 import com.voice.user.enums.AccountType;
+import com.voice.user.model.MomentCommentView;
 import com.voice.user.model.MomentLikeView;
 import com.voice.user.model.MomentQuery;
 import com.voice.user.service.MomentService;
 import com.voice.user.service.ProfileImageDisplayService;
+import com.voice.user.service.UserBlacklistService;
 import com.voice.user.service.UserPresenceService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -42,6 +44,49 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author scx
  */
 class MomentControllerTest {
+    /** 登录后读取历史回复也不查询黑名单，响应只保留评论展示字段和翻页游标。 */
+    @Test
+    void commentsSkipBlacklistLookup() throws Exception {
+        var service = mock(MomentService.class);
+        var blacklist = mock(UserBlacklistService.class);
+        var reply = new MomentCommentView();
+        reply.setId(12L);
+        reply.setUserId("01234567");
+        reply.setNickname("Nora");
+        reply.setAvatarKey("avatar/nora");
+        reply.setContent("历史回复");
+        reply.setParentId(11L);
+        reply.setReplyToUserId("10000002");
+        when(service.comments(7L, "previous", 1)).thenReturn(new PageResult<>(List.of(reply), "next"));
+        var storage = mock(MediaStorageService.class);
+        when(storage.publicUrl("avatar/nora")).thenReturn("https://cdn.example/nora");
+        var facade = new MomentFacade();
+        ReflectionTestUtils.setField(facade, "moments", service);
+        ReflectionTestUtils.setField(facade, "blacklist", blacklist);
+        ReflectionTestUtils.setField(facade, "avatars", new AvatarUrls(mock(ProfileImageDisplayService.class), storage));
+        var controller = new MomentController();
+        ReflectionTestUtils.setField(controller, "moments", facade);
+        var mvc = MockMvcBuilders.standaloneSetup(controller).build();
+        var viewer = new UserAccountDO();
+        viewer.setUserId("10000002");
+        LoginContext.set(viewer);
+        try {
+            mvc.perform(get("/moments/7/comments").param("cursor", "previous").param("size", "1"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.nextCursor").value("next"))
+                    .andExpect(jsonPath("$.data.items[0].userId").value("01234567"))
+                    .andExpect(jsonPath("$.data.items[0].nickname").value("Nora"))
+                    .andExpect(jsonPath("$.data.items[0].avatarUrl").value("https://cdn.example/nora"))
+                    .andExpect(jsonPath("$.data.items[0].content").value("历史回复"))
+                    .andExpect(jsonPath("$.data.items[0].parentId").value(11))
+                    .andExpect(jsonPath("$.data.items[0].replyToUserId").value("10000002"))
+                    .andExpect(jsonPath("$.data.items[0].interactionRestricted").doesNotHaveJsonPath());
+            verifyNoInteractions(blacklist);
+        } finally {
+            LoginContext.clear();
+        }
+    }
+
     /** 登录游客可以查名单，客户端指定的查看人不能用于读取他人的待审头像。 */
     @Test
     void guestCanReadLikesWithPublicAvatars() throws Exception {
@@ -106,7 +151,7 @@ class MomentControllerTest {
         when(service.friends(any())).thenReturn(new PageResult<>(List.of(), "next"));
         var facade = new MomentFacade();
         ReflectionTestUtils.setField(facade, "moments", service);
-        ReflectionTestUtils.setField(facade, "blacklist", mock(com.voice.user.service.UserBlacklistService.class));
+        ReflectionTestUtils.setField(facade, "blacklist", mock(UserBlacklistService.class));
         ReflectionTestUtils.setField(facade, "presence", mock(UserPresenceService.class));
         ReflectionTestUtils.setField(facade, "avatars", mock(AvatarUrls.class));
         var controller = new MomentController();

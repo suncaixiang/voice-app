@@ -9,6 +9,7 @@ import com.voice.app.module.room.model.request.RoomBrowseQuery;
 import com.voice.app.module.room.model.request.RoomTrackQuery;
 import com.voice.app.module.room.model.response.RoomDetailVO;
 import com.voice.app.module.room.model.response.RoomListVO;
+import com.voice.app.module.room.model.response.RoomMineVO;
 import com.voice.app.module.room.model.response.RoomVO;
 import com.voice.app.module.user.model.request.CursorParam;
 import com.voice.common.error.BizException;
@@ -17,9 +18,12 @@ import com.voice.infrastructure.media.MediaStorageService;
 import com.voice.room.model.command.CreateRoomCommand;
 import com.voice.room.service.RoomDissolveService;
 import com.voice.room.service.RoomService;
+import com.voice.user.enums.AccountStatus;
+import com.voice.user.enums.AccountType;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 /**
  * 房间创建、浏览与解散，绑定登录人和房间会话。
@@ -50,6 +54,16 @@ public class RoomFacade {
         CreateRoomCommand command = request == null ? new CreateRoomCommand() : request.clone(CreateRoomCommand.class);
         command.setOwnerUserId(LoginContext.requireUserId());
         return RoomAssembler.room(rooms.create(command));
+    }
+
+    /** 当前账号可在房外查询建房资格，创建时仍由 Core 在事务内复核。 */
+    public RoomMineVO mine() {
+        var account = LoginContext.require();
+        var ownership = rooms.mine(account.getUserId());
+        // 游客也能查询，只有资料完整的正式账号才展示首次建房入口。
+        boolean canCreate = !ownership.hasCreated() && AccountType.REGULAR.matches(account.getAccountType())
+                && AccountStatus.NORMAL.matches(account.getStatus()) && StringUtils.hasText(account.getCountryCode());
+        return RoomAssembler.mine(canCreate, ownership.room(), storage::publicUrl);
     }
 
     /** 按被浏览用户号查询跳转目标，不改变访问者的在房状态。 */

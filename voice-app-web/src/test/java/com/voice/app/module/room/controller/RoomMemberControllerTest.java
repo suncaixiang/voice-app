@@ -5,7 +5,9 @@ import com.voice.app.module.room.facade.RoomMemberFacade;
 import com.voice.app.module.room.facade.RoomSessionFacade;
 import com.voice.app.module.room.facade.RoomPasswordFacade;
 import com.voice.app.module.room.model.request.JoinRoomDTO;
+import com.voice.app.module.room.model.request.RoomKickDTO;
 import com.voice.app.module.room.model.request.SetRoomPasswordDTO;
+import com.voice.room.error.RoomKickException;
 import com.voice.room.error.RoomPasswordException;
 import com.voice.infrastructure.web.GlobalExceptionHandler;
 import com.voice.app.module.room.model.request.RoomMemberQuery;
@@ -72,6 +74,39 @@ class RoomMemberControllerTest {
         for (String value : List.of("123", "12345", "１２３４", "ab12", "")) {
             mvc.perform(post("/room/password/set").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"password\":\"" + value + "\"}")).andExpect(status().isBadRequest());
+        }
+    }
+
+    /** 房间号和用户号保留前导零，踢出成功不回查名单。 */
+    @Test
+    void kickValidatesRoomAndUser() throws Exception {
+        for (String body : List.of("{}", "{\"roomNo\":\"0123456\"}", "{\"userId\":\"01234567\"}",
+                "{\"roomNo\":\"123456\",\"userId\":\"01234567\"}",
+                "{\"roomNo\":\"0123456\",\"userId\":\"1234567x\"}")) {
+            mvc.perform(post("/room/kick").contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest());
+        }
+        verifyNoInteractions(facade);
+        mvc.perform(post("/room/kick").header("X-Room-Session-Id", "sid").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"roomNo\":\"0123456\",\"userId\":\"01234567\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data").doesNotExist());
+        verify(facade).kick(new RoomKickDTO("0123456", "01234567"));
+    }
+
+    /** 被踢后首次申请和迟到的确认都提示实际剩余秒数。 */
+    @Test
+    void kickCooldownAppliesToJoinAndConfirm() throws Exception {
+        when(sessionFacade.join(new JoinRoomDTO("0123456", null), null, null)).thenThrow(new RoomKickException(123));
+        when(sessionFacade.confirm(new RoomSessionDTO("0123456"), "old")).thenThrow(new RoomKickException(123));
+        for (String path : List.of("/room/join", "/room/join/confirm")) {
+            var request = post(path).contentType(MediaType.APPLICATION_JSON).content("{\"roomNo\":\"0123456\"}");
+            if (path.endsWith("/confirm")) {
+                request.header("X-Room-Session-Id", "old");
+            }
+            mvc.perform(request).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value(40323))
+                    .andExpect(jsonPath("$.data.retryAfterSeconds").value(123))
+                    .andExpect(jsonPath("$.data.remainingAttempts").doesNotExist());
         }
     }
 

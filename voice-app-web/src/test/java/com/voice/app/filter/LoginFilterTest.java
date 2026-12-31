@@ -101,6 +101,7 @@ class LoginFilterTest {
             assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/room/" + path, "POST"));
         }
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/room/current", "GET"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/room/mine", "POST"));
     }
 
     /** 全量敏感词接口仅对已登录客户端开放。 */

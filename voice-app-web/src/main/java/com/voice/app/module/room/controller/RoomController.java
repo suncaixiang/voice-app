@@ -9,6 +9,7 @@ import com.voice.app.module.room.model.request.RoomBrowseQuery;
 import com.voice.app.module.room.model.request.RoomTrackQuery;
 import com.voice.app.module.room.model.response.RoomDetailVO;
 import com.voice.app.module.room.model.response.RoomListVO;
+import com.voice.app.module.room.model.response.RoomMineVO;
 import com.voice.app.module.room.model.response.RoomVO;
 import com.voice.app.module.user.model.request.CursorParam;
 import com.voice.common.api.ApiResponse;
@@ -47,6 +48,14 @@ public class RoomController {
     @PostMapping("/create")
     public ApiResponse<RoomVO> create(@Valid @RequestBody CreateRoomDTO request) {
         return ApiResponse.ok(rooms.create(request), RequestIds.current());
+    }
+
+    /** 查询登录人名下的房间，房主身份由登录上下文确定。 */
+    @Operation(summary = "我的房间", description = "登录即可查询，无请求体，无需进房。名下有效房间返回房主详情，已解散的房间不展示且不可再建。"
+            + "只有符合建房条件且从未建房的正式账号才返回 canCreate=true。")
+    @PostMapping("/mine")
+    public ApiResponse<RoomMineVO> mine() {
+        return ApiResponse.ok(rooms.mine(), RequestIds.current());
     }
 
     /** 个人主页点击 Track 时查询对方的目标房间，进房仍需单独申请。 */

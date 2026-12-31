@@ -99,7 +99,7 @@ class RoomSessionInterceptorTest {
 
     @Test
     void rejectsMissingAndRepeatedHeaders() {
-        for (String name : new String[]{"list", "admins", "addAdmin", "removeAdmin", "dissolve"}) {
+        for (String name : new String[]{"list", "kick", "admins", "addAdmin", "removeAdmin", "dissolve"}) {
             assertThrows(BizException.class, () -> interceptor.preHandle(request, response, handler(name)));
         }
         request.addHeader(RequireRoomSession.HEADER, "sid");
@@ -127,13 +127,13 @@ class RoomSessionInterceptorTest {
         assertThrows(BizException.class, RoomContext::require);
     }
 
-    /** 密码管理只允许当前房间的房主和管理员。 */
+    /** 密码管理和踢出成员只允许当前房间的房主和管理员。 */
     @Test
-    void managersCanChangePassword() {
+    void managersCanChangePasswordAndKick() {
         request.addHeader(RequireRoomSession.HEADER, "sid");
         for (RoomRole role : RoomRole.values()) {
             when(facade.requireSession("sid")).thenReturn(context(role));
-            for (String name : new String[]{"setPassword", "removePassword"}) {
+            for (String name : new String[]{"setPassword", "removePassword", "kick"}) {
                 if (role == RoomRole.OWNER || role == RoomRole.ADMIN) {
                     assertTrue(interceptor.preHandle(request, response, handler(name)));
                     interceptor.afterCompletion(request, response, handler(name), null);

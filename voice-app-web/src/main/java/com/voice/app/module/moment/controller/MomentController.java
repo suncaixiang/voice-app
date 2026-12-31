@@ -150,7 +150,7 @@ public class MomentController {
      * 未删除评论列表。
      */
     @Operation(summary = "评论列表", description = "不需要登录。query 只有 cursor 和 size。首页不传 cursor。size 缺省 20，最大 50。"
-            + "只返回未删除评论。已删除的动态不返回。")
+            + "只返回未删除评论。历史评论和回复不判断拉黑关系，提交时校验互动权限。已删除的动态不返回。")
     @GetMapping("/{id}/comments")
     public ApiResponse<MomentCommentListVO> comments(@PathVariable long id, @ParameterObject CursorParam query) {
         return ApiResponse.ok(moments.comments(id, query), RequestIds.current());

@@ -8,6 +8,7 @@ import com.voice.app.module.room.model.response.RoomFollowerListVO;
 import com.voice.app.module.room.model.response.RoomFollowerVO;
 import com.voice.app.module.room.model.response.RoomDetailVO;
 import com.voice.app.module.room.model.response.RoomListVO;
+import com.voice.app.module.room.model.response.RoomMineVO;
 import com.voice.app.module.room.model.response.RoomVO;
 import com.voice.app.module.user.model.request.CursorParam;
 import com.voice.common.api.PageResult;
@@ -40,6 +41,11 @@ public final class RoomAssembler {
     /** 创建成功只返回房间号，保留前导零。 */
     public static RoomVO room(RoomView view) {
         return new RoomVO(view.getRoomNo());
+    }
+
+    /** 名下没有有效房间时保留建房资格，有房间时复用详情字段和图片地址转换。 */
+    public static RoomMineVO mine(boolean canCreate, RoomView room, Function<String, String> publicUrl) {
+        return new RoomMineVO(canCreate, room == null ? null : detail(room, publicUrl));
     }
 
     /** Track 没有跳转目标时整个 data 为空。 */

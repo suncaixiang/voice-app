@@ -41,6 +41,8 @@
 
 ## 3. 现有接口变动
 
+个人拉黑后，操作人和被拉黑人此前的评论、回复和点赞都照常展示。客户端保留评论内容、回复关系、点赞名单、已赞状态和两项计数，不需要逐条查询评论人或点赞人的拉黑关系。
+
 | 接口 | 页面处理 |
 |---|---|
 | `GET /app/user/account/{userId}` | 现在必须登录。游客可访问。受限返回 `40400`，不展示缓存中的资料、在线状态或房间 |
@@ -48,8 +50,9 @@
 | `GET /app/user/following`、`/app/user/follower`、`/app/user/friend` | 分页和关键词搜索均隐藏受限对象。数量只计有效关系 |
 | `POST /app/user/online` | 全站在线列表双向隐藏 |
 | `POST /app/user/follow`、`/app/user/unfollow`、`/app/user/remove-follower` | 受限时不能改变原关系 |
-| `GET /app/moments/square`、`/app/moments/{id}`、`/app/moments/profile/{userId}`、`/app/moments/following`、`POST /app/moments/friends` | 每条新增 `interactionRestricted`。受限时仍展示公共内容和已有点赞状态，`followable=false`，关闭点赞、评论、主页和直接互动。关注、好友流只含有效关系 |
-| `GET /app/moments/{id}/comments` | 每条新增 `interactionRestricted`，针对本条作者。仅当动态及点中的评论均未受限时可回复。历史评论照常展示 |
+| `GET /app/moments/square`、`/app/moments/{id}`、`/app/moments/profile/{userId}`、`/app/moments/following`、`POST /app/moments/friends` | 每条新增 `interactionRestricted`。受限时仍展示公共内容和已有点赞状态，`followable=false`，禁止新增点赞、发表评论和进入对方主页。关注、好友流只含有效关系 |
+| `POST /app/moments/likes` | 点赞名单保留双方的历史点赞，仍按原规则排除已取消的点赞及已注销、缺失的账号 |
+| `GET /app/moments/{id}/comments` | 评论项不返回 `interactionRestricted`。正常展示历史评论和回复，提交回复时由服务端校验互动权限 |
 | `POST /app/moments/{id}/like`、`/app/moments/{id}/comments/create` | 不允许受限新增互动。仍能取消自己的历史点赞、按原权限删除评论或举报 |
 | `GET /app/im/profiles` | 保留历史会话昵称、头像及 IM 用户号。新增 `interactionRestricted`，为真时禁用输入、发送及重发 |
 | `GET /app/im/chat-permission` | 进入会话和发送前刷新权限。受限时禁止发新私信，保留最近会话和历史消息 |

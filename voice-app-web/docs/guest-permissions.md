@@ -24,6 +24,7 @@
 | 关注用户、取关、移除粉丝 | 点击时引导。其他人也不能关注游客 |
 | 建房、关注房间、取消关注房间 | 点击时引导 |
 | 进房、收听、续签、退出 | 按原流程操作，密码房仍需通过密码校验。RTC 只用听众身份，不申请上麦、不发布音频 |
+| [踢出房间](room-members.md#踢出房间) | 隐藏操作入口。游客可被房主或管理员踢出，收到匹配本次会话的 `ROOM_KICKED` 后退出 RTC，保留登录 |
 | 私信 | 不登录 Agora Chat SDK，不签发或续期 Chat Token，不打开私聊 |
 | 聊天资料 | `GET /app/im/profiles` 仍按传入的用户号查询，可返回游客资料 |
 
@@ -48,6 +49,7 @@
 | POST | `/app/moments/{id}/comments/create` |
 | POST | `/app/user/follow`、`/app/user/unfollow`、`/app/user/remove-follower` |
 | POST | `/app/room/create`、`/app/room/follow`、`/app/room/unfollow` |
+| POST | `/app/room/kick`（同时要求本房已确认的房主或管理员会话） |
 | GET | `/app/im/credential`、`/app/im/chat-permission` |
 
 ## 错误处理
@@ -58,5 +60,6 @@
 | `40306` | 关注或私聊的目标不可用。停止操作，不引导当前用户更换账号 |
 | `40310` | 当前正式账号资料未完成，按原流程完善资料 |
 | `40314` | 房间准入或角色权限不足，沿用房间提示 |
+| `40323` | 本房踢出冷却，按 `data.retryAfterSeconds` 提示剩余秒数。转正保留用户号，冷却继续生效 |
 
 图片上传 `POST /app/media/images/upload` 继续沿用原有流程。私聊和房间的完整流程见 [IM 对接](im.md) 和 [房间会话](room-members.md)。

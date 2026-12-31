@@ -43,6 +43,14 @@ class ControllerArchitectureTest {
             .should(new ArchCondition<>("房间内操作必须校验房间会话和权限") {
                 @Override
                 public void check(JavaMethod method, ConditionEvents events) {
+                    // 我的房间只依据登录身份，不能接收房主参数或要求用户先进入某个房间。
+                    if (method.getOwner().isEquivalentTo(RoomController.class) && "mine".equals(method.getName())) {
+                        if (!method.getRawParameterTypes().isEmpty() || method.isAnnotatedWith(RequireRoomSession.class)
+                                || method.getOwner().isAnnotatedWith(RequireRoomSession.class)) {
+                            events.add(SimpleConditionEvent.violated(method, "我的房间只能按登录身份在房外查询"));
+                        }
+                        return;
+                    }
                     // 房间管理与公开浏览共用入口，解散必须在方法上明确限制为非游客房主。
                     if (method.getOwner().isEquivalentTo(RoomController.class) && "dissolve".equals(method.getName())) {
                         var rule = method.reflect().getAnnotation(RequireRoomSession.class);

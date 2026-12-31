@@ -24,6 +24,7 @@ import com.voice.common.error.BizException;
 import com.voice.common.error.ErrorCode;
 import com.voice.infrastructure.media.MediaStorageService;
 import com.voice.room.model.RoomListQuery;
+import com.voice.room.model.RoomOwnership;
 import com.voice.room.model.RoomView;
 import com.voice.room.service.RoomService;
 import com.voice.user.dataobject.UserAccountDO;
@@ -74,6 +75,85 @@ class RoomCardControllerTest {
     @org.junit.jupiter.api.AfterEach
     void clearViewer() {
         LoginContext.clear();
+    }
+
+    /** 我的房间从登录上下文取房主，房外也能获取详情，忽略客户端指定的用户号。 */
+    @Test
+    void mineOnlyReturnsSignedInOwnersRoom() throws Exception {
+        var service = mock(RoomService.class);
+        var client = mvc(service);
+        client.perform(post("/room/mine"))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value(40100));
+        verify(service, never()).mine(any());
+
+        var owner = roomApplicant();
+        LoginContext.set(owner);
+        var room = new RoomView();
+        room.setRoomNo("0123456");
+        room.setOwnerUserId(owner.getUserId());
+        room.setRoomName("Night Talk");
+        room.setCoverKey("room/cover.png");
+        room.setAccessType("PASSWORD");
+        room.setDissolveReviewStatus(com.voice.room.enums.RoomDissolveReviewStatus.PENDING);
+        when(service.mine(owner.getUserId())).thenReturn(new RoomOwnership(true, room));
+        client.perform(post("/room/mine").param("userId", "87654321"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.canCreate").value(false))
+                .andExpect(jsonPath("$.data.room.roomNo").value("0123456"))
+                .andExpect(jsonPath("$.data.room.ownerUserId").value(owner.getUserId()))
+                .andExpect(jsonPath("$.data.room.roomName").value("Night Talk"))
+                .andExpect(jsonPath("$.data.room.coverUrl").value("https://cdn.example/room/cover.png"))
+                .andExpect(jsonPath("$.data.room.accessType").value("PASSWORD"))
+                .andExpect(jsonPath("$.data.room.dissolveReviewStatus").value("PENDING"))
+                .andExpect(jsonPath("$.data.room.passwordHash").doesNotExist());
+        verify(service).mine(owner.getUserId());
+        org.mockito.Mockito.verifyNoMoreInteractions(service);
+    }
+
+    /** 同样没有有效房间，只有从未建房的合格账号可以创建。 */
+    @Test
+    void mineDistinguishesFirstCreationFromDissolution() throws Exception {
+        var owner = roomApplicant();
+        LoginContext.set(owner);
+        var service = mock(RoomService.class);
+        when(service.mine(owner.getUserId())).thenReturn(new RoomOwnership(false, null), new RoomOwnership(true, null));
+        var client = mvc(service);
+        client.perform(post("/room/mine"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.canCreate").value(true))
+                .andExpect(jsonPath("$.data.room").hasJsonPath()).andExpect(jsonPath("$.data.room").isEmpty());
+        client.perform(post("/room/mine"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.canCreate").value(false))
+                .andExpect(jsonPath("$.data.room").hasJsonPath()).andExpect(jsonPath("$.data.room").isEmpty());
+    }
+
+    /** 游客、资料未完成或缺少国家时可以查询，但不显示可创建。 */
+    @Test
+    void mineChecksLoginProfileBeforeOfferingCreation() throws Exception {
+        var owner = roomApplicant();
+        LoginContext.set(owner);
+        var service = mock(RoomService.class);
+        when(service.mine(owner.getUserId())).thenReturn(new RoomOwnership(false, null));
+        var client = mvc(service);
+        owner.setAccountType("GUEST");
+        client.perform(post("/room/mine")).andExpect(status().isOk()).andExpect(jsonPath("$.data.canCreate").value(false));
+        owner.setAccountType("REGULAR");
+        owner.setStatus("INCOMPLETE");
+        client.perform(post("/room/mine")).andExpect(status().isOk()).andExpect(jsonPath("$.data.canCreate").value(false));
+        owner.setStatus("NORMAL");
+        owner.setCountryCode(" ");
+        client.perform(post("/room/mine")).andExpect(status().isOk()).andExpect(jsonPath("$.data.canCreate").value(false));
+    }
+
+    /** 满足首次建房资料条件的登录账号。 */
+    private static UserAccountDO roomApplicant() {
+        var owner = new UserAccountDO();
+        owner.setUserId("37261948");
+        owner.setAccountType("REGULAR");
+        owner.setStatus("NORMAL");
+        owner.setCountryCode("SA");
+        return owner;
     }
 
     /** 游客在房外点击 Track 仅获得房间号，无目标时整个 data 为空。 */

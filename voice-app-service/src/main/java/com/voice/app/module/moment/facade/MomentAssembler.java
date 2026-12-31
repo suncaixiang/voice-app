@@ -57,10 +57,10 @@ final class MomentAssembler {
     /**
      * 评论给客户端看的字段。删除人不回传。
      */
-    static MomentCommentVO commentView(MomentCommentView item, String avatarUrl, boolean restricted) {
+    static MomentCommentVO commentView(MomentCommentView item, String avatarUrl) {
         // 删除人可能是后台账号主键，和 8 位用户号混在一起会让客户端认错人。
         return new MomentCommentVO(item.getId(), item.getUserId(), item.getNickname(),
                 avatarUrl, item.getContent(), item.getParentId(),
-                item.getReplyToUserId(), item.getCreated(), restricted);
+                item.getReplyToUserId(), item.getCreated());
     }
 }

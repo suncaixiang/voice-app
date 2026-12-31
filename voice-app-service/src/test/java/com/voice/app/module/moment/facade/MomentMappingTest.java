@@ -41,6 +41,7 @@ class MomentMappingTest {
         var row = new MomentView();
         row.setId(9L);
         row.setContent("hello");
+        row.setCommentCount(3);
         row.setUserId("01234567");
         row.setAvatarKey("avatar");
         row.setDeletedById("internal");
@@ -53,6 +54,7 @@ class MomentMappingTest {
         assertEquals(9L, result.getId());
         assertEquals("01234567", result.getUserId());
         assertEquals("hello", result.getContent());
+        assertEquals(3, result.getCommentCount());
         assertEquals("COMPLETED", result.getStatus());
         assertEquals("cdn/preview", result.getAvatarUrl());
         assertEquals("avatar", row.getAvatarKey());

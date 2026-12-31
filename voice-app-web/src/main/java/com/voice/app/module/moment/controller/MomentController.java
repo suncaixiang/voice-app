@@ -138,7 +138,8 @@ public class MomentController {
      * 发表评论或回复。回复挂在一级评论下，不再嵌套。
      */
     @RequireRegularAccount
-    @Operation(summary = "发表评论", description = "仅限正式账号，游客返回 40316。parentId 为空是一级评论。有值则回复该评论；若点的是回复，仍挂在其所属一级评论下。被回复评论必须属于这条动态且未删除。评论数只计一级评论。")
+    @Operation(summary = "发表评论", description = "仅限正式账号，游客返回 40316。parentId 为空是一级评论。有值则回复该评论，若点的是回复，仍挂在其所属一级评论下。"
+            + "被回复评论必须属于这条动态且未删除。每条评论或回复均计入动态评论总数。")
     @PostMapping("/{id}/comments/create")
     public ApiResponse<Void> addComment(@PathVariable long id, @Valid @RequestBody CreateMomentCommentDTO request) {
         moments.addComment(id, request);

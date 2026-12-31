@@ -53,6 +53,7 @@ GET 接口把同样字段放在 query：`?size=20`，下一页再加 `cursor=`�
 | 动态 | GET | `/app/moments/following` | 要 | query：`cursor`、`size` |
 | 动态 | POST | `/app/moments/friends` | 要 | 互关好友动态，JSON 请求体传 `cursor`、`size` |
 | 动态 | GET | `/app/moments/profile/{userId}` | 要 | query：`cursor`、`size` |
+| 动态 | POST | `/app/moments/likes` | 要 | [点赞用户列表](moment.md#点赞用户列表)，JSON 请求体传 `momentId`、`cursor`、`size` |
 | 动态 | GET | `/app/moments/{id}/comments` | 可选 | query：`cursor`、`size` |
 
 字段明细：

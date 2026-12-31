@@ -2,9 +2,11 @@ package com.voice.app.module.moment.facade;
 
 import com.voice.app.module.moment.model.response.MomentCommentVO;
 import com.voice.app.module.moment.model.response.MomentImageVO;
+import com.voice.app.module.moment.model.response.MomentLikeVO;
 import com.voice.app.module.moment.model.response.MomentVO;
 import com.voice.user.model.MomentCommentView;
 import com.voice.user.model.MomentImageView;
+import com.voice.user.model.MomentLikeView;
 import com.voice.user.model.MomentView;
 
 import java.util.ArrayList;
@@ -45,6 +47,11 @@ final class MomentAssembler {
         // 审核状态只来自 Core 已确认的展示结果。
         view.setStatus(item.getStatus());
         return view;
+    }
+
+    /** 只返回点赞人展示资料和点赞时间，隐藏分页主键和头像对象键。 */
+    static MomentLikeVO likeView(MomentLikeView item, String avatarUrl) {
+        return new MomentLikeVO(item.userId(), item.nickname(), avatarUrl, item.likedAt());
     }
 
     /**

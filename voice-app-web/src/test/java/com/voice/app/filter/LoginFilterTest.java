@@ -164,6 +164,7 @@ class LoginFilterTest {
         assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/im/profiles", "GET"));
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/following", "GET"));
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/friends", "POST"));
+        assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/likes", "POST"));
         assertNotEquals(LoginRequestPolicy.OPTIONAL, LoginRequestPolicy.classify("/moments/friends", "GET"));
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/1", "GET"));
         assertEquals(LoginRequestPolicy.REQUIRED, LoginRequestPolicy.classify("/moments/comments/1/delete", "GET"));

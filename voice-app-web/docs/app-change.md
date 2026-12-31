@@ -1,5 +1,10 @@
 # App 本次改动
 
+## 动态点赞名单与第三方账号解绑
+
+- 登录后调用 `POST /app/moments/likes` 查看[点赞用户列表](moment.md#点赞用户列表)。游客也可查看。
+- 解绑成功后重新查询全部平台。最后一个已绑定平台的 `canUnbind=false`，提交解绑返回 `40909`。重复提交已解除的平台仍成功，详见[解绑复测示例](frontend-account-identity.md#3-解绑三方账号)。
+
 ## 敏感词全量同步与账号注销
 
 - 登录或恢复登录后调用 `POST /app/sensitive-words/list`。WS 收到 `sensitive_words_changed` 或重连成功后重新拉取，成功用整个数组替换本地词库。详见[敏感词对接](sensitive-words.md)。
@@ -91,6 +96,7 @@ GET 把同样字段放在 query：`?size=20`，下一页再加 `cursor=`。
 | 动态 | GET | `/app/moments/following` | 要 | query：`cursor`、`size` |
 | 动态 | POST | `/app/moments/friends` | 要 | 互关好友动态，JSON 请求体传 `cursor`、`size` |
 | 动态 | GET | `/app/moments/profile/{userId}` | 要 | query：`cursor`、`size` |
+| 动态 | POST | `/app/moments/likes` | 要 | 点赞用户列表，JSON 请求体传 `momentId`、`cursor`、`size` |
 | 动态 | GET | `/app/moments/{id}/comments` | 可选 | query：`cursor`、`size` |
 
 关注名单每页另有 `redDot`。动态列表字段见 [moment.md](moment.md)。关注名单字段见第 2 节。房间列表字段见第 3 节。
